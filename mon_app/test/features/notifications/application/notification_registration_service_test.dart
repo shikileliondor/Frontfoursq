@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mon_app/features/notifications/application/notification_registration_service.dart';
+import 'package:FoursquareCiv/features/notifications/application/notification_registration_service.dart';
 
 void main() {
   test('registers the current FCM token when notifications start', () async {

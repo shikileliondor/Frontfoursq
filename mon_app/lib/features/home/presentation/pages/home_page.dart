@@ -1,84 +1,131 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../../app/theme/app_theme.dart';
+import '../../../../app/routes.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../core/constants/app_assets.dart';
+import '../../../../core/constants/app_icons.dart';
+import '../../../../core/presentation/cover_image.dart';
 import '../../../../core/presentation/refreshable_scroll_view.dart';
-import '../../../churches/presentation/pages/churches_page.dart';
-import '../../../events/presentation/pages/events_page.dart';
-import '../../../news/presentation/pages/news_page.dart';
+import '../../../../core/presentation/skeleton.dart';
+import '../../../../core/presentation/ui.dart';
+import '../../../events/presentation/widgets/event_tiles.dart';
+import '../../../news/domain/models/news_article.dart';
+import '../../../notifications/presentation/notification_bell.dart';
+import '../../../membership/presentation/membership_provider.dart';
+import '../../../news/presentation/widgets/news_tiles.dart';
 import '../../data/home_repository.dart';
-import '../../domain/models/home_snapshot.dart';
-import '../widgets/church_discovery_banner.dart';
-import '../widgets/featured_story_banner.dart';
-import '../widgets/home_header.dart';
-import '../widgets/home_section_header.dart';
-import '../widgets/news_card.dart';
-import '../widgets/program_item.dart';
-import '../widgets/upcoming_event_card.dart';
 
-class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.homeRepository});
-
-  /// Injectable pour les tests : sans cela, l'ecran ne peut etre exerce
-  /// qu'au travers d'un vrai appel reseau.
-  final HomeRepository? homeRepository;
+class HomePage extends ConsumerWidget {
+  const HomePage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final home = ref.watch(homeProvider);
 
-class _HomePageState extends State<HomePage> {
-  int _selectedIndex = 0;
-
-  void _handleDestination(BuildContext context, int index) {
-    if (index == _selectedIndex) return;
-
-    if (index >= 0 && index <= 3) {
-      setState(() => _selectedIndex = index);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FA),
-      body: SafeArea(
-        bottom: false,
-        child: IndexedStack(
-          index: _selectedIndex,
-          children: [
-            _HomeContent(repository: widget.homeRepository),
-            const NewsPage(),
-            const EventsPage(),
-            const ChurchesPage(),
-          ],
-        ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        height: 68,
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0x18E31E2D),
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        onDestinationSelected: (index) => _handleDestination(context, index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded, color: Color(0xFFE31E2D)),
-            label: 'Accueil',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.article_outlined),
-            selectedIcon: Icon(Icons.article_rounded, color: Color(0xFFE31E2D)),
-            label: 'Actus',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            label: 'Evenements',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.church_outlined),
-            selectedIcon: Icon(Icons.church_rounded, color: Color(0xFFE31E2D)),
-            label: 'Eglises',
+    return SafeArea(
+      bottom: false,
+      child: RefreshableScrollView(
+        onRefresh: () => ref.refresh(homeProvider.future),
+        slivers: [
+          const SliverToBoxAdapter(child: _Header()),
+          ...home.when(
+            loading: () => const [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(20, 8, 20, 32),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SkeletonSectionTitle(),
+                      SkeletonImageCard(aspectRatio: 4 / 3),
+                      SizedBox(height: 28),
+                      SkeletonSectionTitle(),
+                      SkeletonRowsCard(count: 2, leadingSize: 52),
+                      SizedBox(height: 28),
+                      SkeletonSectionTitle(),
+                      SkeletonRowsCard(count: 2, leadingSize: 64),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            error: (error, _) => [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorState(
+                  error: error,
+                  onRetry: () => ref.invalidate(homeProvider),
+                ),
+              ),
+            ],
+            data: (data) {
+              final recent = data.recentNews.take(4);
+              return [
+                SliverPadding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 32),
+                  sliver: SliverList.list(
+                    children: [
+                      if (data.headlines.isNotEmpty) ...[
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 20),
+                          child: SectionHeader('À la une'),
+                        ),
+                        _HeadlineCarousel(articles: data.headlines),
+                        const SizedBox(height: 24),
+                      ],
+                      _Section(
+                        title: 'Prochains événements',
+                        onAction: () => context.go(AppRoutes.events),
+                        child: data.upcomingEvents.isEmpty
+                            ? const _NoEventCard()
+                            : AppCard(
+                                child: Column(
+                                  children: withDividers([
+                                    for (final event
+                                        in data.upcomingEvents.take(3))
+                                      EventRow(
+                                        event: event,
+                                        onTap: () => context.push(
+                                          AppRoutes.event(event.id),
+                                          extra: event,
+                                        ),
+                                      ),
+                                  ]),
+                                ),
+                              ),
+                      ),
+                      if (recent.isNotEmpty) ...[
+                        const SizedBox(height: 28),
+                        _Section(
+                          title: 'Dernières actualités',
+                          onAction: () => context.go(AppRoutes.news),
+                          child: AppCard(
+                            child: Column(
+                              children: withDividers([
+                                for (final article in recent)
+                                  NewsRow(
+                                    article: article,
+                                    onTap: () => _openArticle(context, article),
+                                  ),
+                              ]),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 28),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 20),
+                        child: _FindChurchCard(),
+                      ),
+                    ],
+                  ),
+                ),
+              ];
+            },
           ),
         ],
       ),
@@ -86,158 +133,274 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-class _HomeContent extends StatefulWidget {
-  const _HomeContent({this.repository});
-
-  final HomeRepository? repository;
-
-  @override
-  State<_HomeContent> createState() => _HomeContentState();
+void _openArticle(BuildContext context, NewsArticle article) {
+  context.push(AppRoutes.article(article.id), extra: article);
 }
 
-class _HomeContentState extends State<_HomeContent> {
-  late final HomeRepository _repository = widget.repository ?? HomeRepository();
+class _Header extends ConsumerWidget {
+  const _Header();
 
-  HomeSnapshot? _snapshot;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final membership = ref.watch(membershipProvider);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+      child: Row(
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: AppShadows.soft,
+            ),
+            child: Image.asset(AppAssets.logo, fit: BoxFit.contain),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Foursquare CI',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.muted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                InkWell(
+                  onTap: () =>
+                      ref.read(membershipProvider.notifier).restartSetup(),
+                  child: Row(
+                    children: [
+                      const Icon(AppIcons.location, size: 16),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          membership.churchName ?? 'Choisir mon église',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const Icon(AppIcons.chevronRight, size: 18),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const NotificationBell(),
+          IconButton(
+            onPressed: () => context.push(AppRoutes.settings),
+            icon: const Icon(AppIcons.settings),
+            tooltip: 'Paramètres',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.child, this.onAction});
+
+  final String title;
+  final Widget child;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(title, onAction: onAction),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _HeadlineCarousel extends StatefulWidget {
+  const _HeadlineCarousel({required this.articles});
+
+  final List<NewsArticle> articles;
+
+  @override
+  State<_HeadlineCarousel> createState() => _HeadlineCarouselState();
+}
+
+class _HeadlineCarouselState extends State<_HeadlineCarousel> {
+  final _controller = PageController(viewportFraction: 0.88);
+  Timer? _autoScrollTimer;
+  int _page = 0;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _startAutoScroll();
   }
 
-  /// Rend la main a `RefreshIndicator`, qui garde son animation tant que le
-  /// future n'est pas termine.
-  Future<void> _load() async {
-    final snapshot = await _repository.getHome();
+  @override
+  void didUpdateWidget(covariant _HeadlineCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.articles.length != widget.articles.length) {
+      _page = 0;
+      _startAutoScroll();
+    }
+  }
 
-    // L'ecran a pu etre quitte pendant la requete.
-    if (!mounted) return;
+  void _startAutoScroll() {
+    _autoScrollTimer?.cancel();
+    if (widget.articles.length < 2) return;
+    _autoScrollTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_controller.hasClients) return;
+      final nextPage = (_page + 1) % widget.articles.length;
+      _controller.animateToPage(
+        nextPage,
+        duration: const Duration(milliseconds: 550),
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
 
-    setState(() => _snapshot = snapshot);
+  @override
+  void dispose() {
+    _autoScrollTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final data = _snapshot;
+    final articles = widget.articles;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = constraints.maxWidth * 0.88 - 12;
+        final imageHeight = cardWidth * 0.72;
+        const textHeight = 112.0;
 
-    return RefreshableScrollView(
-      onRefresh: _load,
-      slivers: data == null ? _firstLoadSlivers() : _contentSlivers(data),
-    );
-  }
-
-  /// Au premier chargement il n'y a rien a montrer. Une maquette vide laisserait
-  /// croire que l'accueil n'a aucun contenu.
-  List<Widget> _firstLoadSlivers() {
-    return const [
-      SliverToBoxAdapter(child: HomeHeader()),
-      SliverFillRemaining(
-        hasScrollBody: false,
-        child: Center(
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 48),
-            child: CircularProgressIndicator(color: AppTheme.actionRed),
-          ),
-        ),
-      ),
-    ];
-  }
-
-  List<Widget> _contentSlivers(HomeSnapshot data) {
-    final latestArticles = data.latestArticles.take(4).toList(growable: false);
-    final upcomingEvents = data.upcomingEvents.take(3).toList(growable: false);
-
-    return [
-      const SliverToBoxAdapter(child: HomeHeader()),
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-        sliver: SliverList.list(
+        return Column(
           children: [
-            if (data.source == HomeSource.fallback) ...[
-              const _OfflineNotice(),
-              const SizedBox(height: 12),
-            ],
-            FeaturedStoryBanner(articles: data.headlineArticles),
-            const SizedBox(height: 8),
-            const HomeSectionHeader(title: 'PROCHAIN EVENEMENT'),
-            UpcomingEventCard(event: data.highlightedEvent),
-            const SizedBox(height: 8),
-            const HomeSectionHeader(title: 'DERNIERES ACTUALITES'),
             SizedBox(
-              height: 230,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: latestArticles.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 10),
+              height: imageHeight + textHeight + 20,
+              child: PageView.builder(
+                controller: _controller,
+                itemCount: articles.length,
+                onPageChanged: (page) => setState(() => _page = page),
                 itemBuilder: (context, index) {
-                  final article = latestArticles[index];
-                  return NewsCard(
-                    imagePath: article.imagePath,
-                    imageUrl: article.imageUrl,
-                    scope: article.badgeLabel,
-                    title: article.title,
-                    date: article.date,
-                    scopeColor: article.badgeColor,
+                  final article = articles[index];
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 0, 6, 20),
+                    child: AppCard(
+                      radius: AppRadius.xl,
+                      onTap: () => _openArticle(context, article),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            height: imageHeight,
+                            width: double.infinity,
+                            child: CoverImage(url: article.coverUrl),
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                18,
+                                14,
+                                18,
+                                14,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ScopePill(article.scope),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    article.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 16.5,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.3,
+                                      letterSpacing: -0.2,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   );
                 },
               ),
             ),
-            const SizedBox(height: 18),
-            const ChurchDiscoveryBanner(),
-            const SizedBox(height: 18),
-            const HomeSectionHeader(
-              title: 'PROGRAMMES A VENIR',
-              showAction: false,
-            ),
-            for (final event in upcomingEvents) ...[
-              ProgramItem(
-                month: _month(event.date),
-                day: _day(event.date),
-                title: event.title,
-                location: event.location,
+            if (articles.length > 1)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < articles.length; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      width: i == _page ? 20 : 6,
+                      height: 6,
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      decoration: BoxDecoration(
+                        color: i == _page ? AppColors.red : AppColors.border,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                ],
               ),
-              const SizedBox(height: 8),
-            ],
           ],
-        ),
-      ),
-    ];
+        );
+      },
+    );
   }
 }
 
-/// Dit clairement que l'API n'a pas repondu. Un ecran nourri par le contenu de
-/// demonstration sans le dire est pire qu'un ecran en erreur : il fait croire
-/// que tout va bien.
-class _OfflineNotice extends StatelessWidget {
-  const _OfflineNotice();
+class _NoEventCard extends StatelessWidget {
+  const _NoEventCard();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF4E5),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFFD8A8)),
-      ),
+    return const AppCard(
+      padding: EdgeInsets.all(16),
       child: Row(
         children: [
-          const Icon(
-            Icons.cloud_off_rounded,
-            size: 20,
-            color: Color(0xFFB26A00),
+          SoftIcon(
+            AppIcons.events,
+            color: AppColors.blue,
+            background: AppColors.blueSoft,
           ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Text(
-              'Contenu de demonstration : le serveur est injoignable. '
-              'Tirez vers le bas pour reessayer.',
-              style: TextStyle(
-                fontSize: 12.5,
-                height: 1.35,
-                color: Color(0xFF8A5200),
-              ),
+          SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Aucun événement à venir',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Les prochains rendez-vous apparaîtront ici.',
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+              ],
             ),
           ),
         ],
@@ -246,14 +409,95 @@ class _OfflineNotice extends StatelessWidget {
   }
 }
 
-String _day(String date) {
-  final parts = date.split(' ');
-  if (parts.isEmpty) return '--';
-  return parts.first.padLeft(2, '0');
+class _FindChurchCard extends StatelessWidget {
+  const _FindChurchCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadius.xl);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: AppShadows.lifted,
+        gradient: const LinearGradient(
+          colors: [AppColors.navy, Color(0xFF1D3478)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: () => context.push(AppRoutes.directory),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          _Dot(AppColors.red),
+                          _Dot(AppColors.blue),
+                          _Dot(AppColors.gold),
+                          _Dot(AppColors.purple),
+                        ],
+                      ),
+                      SizedBox(height: 14),
+                      Text(
+                        'Trouver une église',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Les communautés Foursquare près de chez vous',
+                        style: TextStyle(
+                          color: Color(0xB3FFFFFF),
+                          fontSize: 13.5,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(AppIcons.forward, color: AppColors.navy),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-String _month(String date) {
-  final parts = date.split(' ');
-  if (parts.length < 2) return '---';
-  return parts[1].toUpperCase();
+class _Dot extends StatelessWidget {
+  const _Dot(this.color);
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 9,
+      height: 9,
+      margin: const EdgeInsets.only(right: 5),
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+  }
 }

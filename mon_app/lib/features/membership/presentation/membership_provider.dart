@@ -1,0 +1,82 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../onboarding/presentation/providers/onboarding_providers.dart';
+import '../../privacy/data/privacy_repository.dart';
+import '../domain/membership.dart';
+
+final membershipProvider = NotifierProvider<MembershipController, Membership>(
+  MembershipController.new,
+);
+
+class MembershipController extends Notifier<Membership> {
+  static const _configuredKey = 'membership_configured';
+  static const _districtIdKey = 'membership_district_id';
+  static const _districtNameKey = 'membership_district_name';
+  static const _churchIdKey = 'membership_church_id';
+  static const _churchNameKey = 'membership_church_name';
+
+  @override
+  Membership build() {
+    final preferences = ref.watch(sharedPreferencesProvider);
+    return Membership(
+      isConfigured: preferences.getBool(_configuredKey) ?? false,
+      districtId: preferences.getString(_districtIdKey),
+      districtName: preferences.getString(_districtNameKey),
+      churchId: preferences.getString(_churchIdKey),
+      churchName: preferences.getString(_churchNameKey),
+    );
+  }
+
+  Future<void> selectChurch({
+    required String districtId,
+    required String districtName,
+    required String churchId,
+    required String churchName,
+  }) async {
+    final previous = state.churchId;
+    final preferences = ref.read(sharedPreferencesProvider);
+    await Future.wait([
+      preferences.setBool(_configuredKey, true),
+      preferences.setString(_districtIdKey, districtId),
+      preferences.setString(_districtNameKey, districtName),
+      preferences.setString(_churchIdKey, churchId),
+      preferences.setString(_churchNameKey, churchName),
+    ]);
+    state = Membership(
+      isConfigured: true,
+      districtId: districtId,
+      districtName: districtName,
+      churchId: churchId,
+      churchName: churchName,
+    );
+    // Consentement + rattachement de l'appareil, sans bloquer l'ecran.
+    unawaited(
+      ref
+          .read(privacyRepositoryProvider)
+          .onChurchChanged(previous: previous, next: churchId),
+    );
+  }
+
+  Future<void> continueAsVisitor() async {
+    final previous = state.churchId;
+    final preferences = ref.read(sharedPreferencesProvider);
+    await Future.wait([
+      preferences.setBool(_configuredKey, true),
+      preferences.remove(_districtIdKey),
+      preferences.remove(_districtNameKey),
+      preferences.remove(_churchIdKey),
+      preferences.remove(_churchNameKey),
+    ]);
+    state = const Membership(isConfigured: true);
+    unawaited(
+      ref.read(privacyRepositoryProvider).onChurchChanged(previous: previous),
+    );
+  }
+
+  Future<void> restartSetup() async {
+    await ref.read(sharedPreferencesProvider).setBool(_configuredKey, false);
+    state = const Membership.initial();
+  }
+}

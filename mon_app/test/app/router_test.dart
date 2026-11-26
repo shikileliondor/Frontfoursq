@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mon_app/app/app.dart';
-import 'package:mon_app/features/onboarding/domain/repositories/onboarding_repository.dart';
-import 'package:mon_app/features/onboarding/presentation/providers/onboarding_providers.dart';
+import 'package:FoursquareCiv/app/app.dart';
+import 'package:FoursquareCiv/features/onboarding/domain/repositories/onboarding_repository.dart';
+import 'package:FoursquareCiv/features/onboarding/presentation/providers/onboarding_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final class _FailingWriteOnboardingRepository implements OnboardingRepository {
@@ -45,13 +45,18 @@ void main() {
   });
 
   testWidgets('returning user opens home directly', (tester) async {
-    await pumpApplication(tester, {'has_completed_onboarding': true});
+    await pumpApplication(tester, {
+      'has_completed_onboarding': true,
+      'membership_configured': true,
+    });
 
     expect(find.text('Accueil'), findsOneWidget);
     expect(find.text("Bienvenue chez Foursquare Côte d'Ivoire"), findsNothing);
   });
 
-  testWidgets('skip persists completion and opens home', (tester) async {
+  testWidgets('skip persists completion and opens membership setup', (
+    tester,
+  ) async {
     await pumpApplication(tester, {});
 
     await tester.tap(find.text('Passer'));
@@ -59,15 +64,18 @@ void main() {
 
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getBool('has_completed_onboarding'), isTrue);
-    expect(find.text('Accueil'), findsOneWidget);
+    expect(find.text('Choisir mon district'), findsOneWidget);
   });
 
-  testWidgets('storage write failure does not block access to home', (
+  testWidgets('storage write failure does not block membership setup', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
           onboardingRepositoryProvider.overrideWithValue(
             _FailingWriteOnboardingRepository(),
           ),
@@ -80,7 +88,7 @@ void main() {
     await tester.tap(find.text('Passer'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Accueil'), findsOneWidget);
+    expect(find.text('Choisir mon district'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

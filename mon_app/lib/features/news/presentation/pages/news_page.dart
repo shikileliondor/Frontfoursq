@@ -1,180 +1,183 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/routes.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../core/constants/app_icons.dart';
+import '../../../../core/domain/scope.dart';
 import '../../../../core/presentation/refreshable_scroll_view.dart';
+import '../../../../core/presentation/skeleton.dart';
+import '../../../../core/presentation/ui.dart';
+import '../../../notifications/presentation/notification_bell.dart';
 import '../../data/news_repository.dart';
-import '../../domain/models/news_article.dart';
-import '../widgets/news_article_card.dart';
-import '../widgets/news_category_chip.dart';
-import 'news_detail_page.dart';
+import '../widgets/news_tiles.dart';
 
-class NewsPage extends StatefulWidget {
-  const NewsPage({super.key, this.repository});
-
-  /// Injectable pour les tests : sans cela, la page ne peut etre
-  /// exercee qu'au travers d'un vrai appel reseau.
-  final NewsRepository? repository;
+class NewsPage extends ConsumerStatefulWidget {
+  const NewsPage({super.key});
 
   @override
-  State<NewsPage> createState() => _NewsPageState();
+  ConsumerState<NewsPage> createState() => _NewsPageState();
 }
 
-class _NewsPageState extends State<NewsPage> {
-  late final NewsRepository _repository = widget.repository ?? NewsRepository();
-  NewsCategory? _selectedCategory;
-  NewsArticle? _selectedArticle;
-  late Future<List<NewsArticle>> _articlesFuture = _repository.getNews();
-
-  void _selectCategory(NewsCategory? category) {
-    setState(() {
-      _selectedCategory = category;
-      _articlesFuture = _repository.getNews(category: category);
-    });
-  }
-
-  /// Recharge sans perdre le filtre en cours : tirer sur « Districts » doit
-  /// rapporter les actualites de district, pas revenir a « Tous ».
-  Future<void> _refresh() async {
-    final future = _repository.getNews(category: _selectedCategory);
-    // Corps de bloc obligatoire : la forme flechee renverrait le Future,
-    // ce que setState refuse.
-    setState(() {
-      _articlesFuture = future;
-    });
-    await future;
-  }
+class _NewsPageState extends ConsumerState<NewsPage> {
+  Scope? _scope;
 
   @override
   Widget build(BuildContext context) {
-    final selectedArticle = _selectedArticle;
-    if (selectedArticle != null) {
-      return NewsDetailPage(
-        article: selectedArticle,
-        onBack: () => setState(() => _selectedArticle = null),
-      );
-    }
+    final news = ref.watch(newsListProvider);
 
-    return RefreshableScrollView(
-      onRefresh: _refresh,
-      slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-            child: _NewsHeader(
-              selectedCategory: _selectedCategory,
-              onSelected: _selectCategory,
+    return SafeArea(
+      bottom: false,
+      child: RefreshableScrollView(
+        onRefresh: () => ref.refresh(newsListProvider.future),
+        slivers: [
+          const SliverToBoxAdapter(
+            child: PageHeader(
+              title: 'Actualités',
+              trailing: NotificationBell(),
             ),
           ),
-        ),
-        FutureBuilder<List<NewsArticle>>(
-          future: _articlesFuture,
-          builder: (context, snapshot) {
-            final articles = snapshot.data ?? const <NewsArticle>[];
-
-            if (snapshot.connectionState == ConnectionState.waiting &&
-                articles.isEmpty) {
-              return const SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-
-            if (articles.isEmpty) {
-              return const SliverFillRemaining(
-                hasScrollBody: false,
-                child: _EmptyNewsState(),
-              );
-            }
-
-            return SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              sliver: SliverList.builder(
-                itemCount: articles.length,
-                itemBuilder: (context, index) {
-                  final article = articles[index];
-                  return NewsArticleCard(
-                    article: article,
-                    onTap: () => setState(() => _selectedArticle = article),
-                  );
-                },
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _NewsHeader extends StatelessWidget {
-  const _NewsHeader({required this.selectedCategory, required this.onSelected});
-
-  final NewsCategory? selectedCategory;
-  final ValueChanged<NewsCategory?> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Actualites',
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: theme.colorScheme.primary,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0,
+          SliverToBoxAdapter(
+            child: _ScopeFilter(
+              selected: _scope,
+              onChanged: (scope) => setState(() => _scope = scope),
+            ),
           ),
-        ),
-        const SizedBox(height: 3),
-        const Text(
-          'Publications officielles Foursquare CI',
-          style: TextStyle(
-            color: Color(0xFF8E95A6),
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0,
-          ),
-        ),
-        const SizedBox(height: 16),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              NewsCategoryChip(
-                label: 'Tous',
-                selected: selectedCategory == null,
-                onSelected: () => onSelected(null),
-              ),
-              for (final category in NewsCategory.values)
-                NewsCategoryChip(
-                  label: category.label,
-                  selected: selectedCategory == category,
-                  onSelected: () => onSelected(category),
+          ...news.when(
+            loading: () => const [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(20, 8, 20, 32),
+                sliver: SliverToBoxAdapter(
+                  child: SkeletonList(item: SkeletonImageCard()),
                 ),
+              ),
             ],
+            error: (error, _) => [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorState(
+                  error: error,
+                  onRetry: () => ref.invalidate(newsListProvider),
+                ),
+              ),
+            ],
+            data: (articles) {
+              final visible = _scope == null
+                  ? articles
+                  : articles.where((a) => a.scope == _scope).toList();
+              if (visible.isEmpty) {
+                return [
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: EmptyState(
+                      icon: AppIcons.news,
+                      title: 'Aucune actualité',
+                      message: _scope == null
+                          ? 'Les prochaines nouvelles apparaîtront ici.'
+                          : 'Rien au niveau ${_scope!.label} pour le moment.',
+                    ),
+                  ),
+                ];
+              }
+              return [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                  sliver: SliverList.separated(
+                    itemCount: visible.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 16),
+                    itemBuilder: (context, index) {
+                      final article = visible[index];
+                      return NewsCard(
+                        article: article,
+                        onTap: () => context.push(
+                          AppRoutes.article(article.id),
+                          extra: article,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ];
+            },
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _EmptyNewsState extends StatelessWidget {
-  const _EmptyNewsState();
+class _ScopeFilter extends StatelessWidget {
+  const _ScopeFilter({required this.selected, required this.onChanged});
+
+  final Scope? selected;
+  final ValueChanged<Scope?> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(24),
-      child: Center(
-        child: Text(
-          'Aucune actualite disponible',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Color(0xFF667085),
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
+    return SizedBox(
+      height: 52,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+        children: [
+          _FilterChip(
+            label: 'Tous',
+            color: AppColors.ink,
+            selected: selected == null,
+            onTap: () => onChanged(null),
+          ),
+          for (final scope in Scope.values)
+            _FilterChip(
+              label: scope.label,
+              color: AppColors.scope(scope),
+              selected: selected == scope,
+              onTap: () => onChanged(scope),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: selected ? color : AppColors.surface,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: selected ? color : AppColors.border),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : AppColors.body,
+              ),
+            ),
           ),
         ),
       ),

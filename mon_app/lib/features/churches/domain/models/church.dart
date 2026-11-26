@@ -1,37 +1,69 @@
+import '../../../../core/formatting/formatters.dart';
+
 class Church {
   const Church({
     required this.id,
     required this.name,
-    required this.area,
-    required this.district,
-    required this.zone,
-    required this.address,
-    required this.pastor,
-    required this.phone,
-    required this.schedule,
-    required this.imagePath,
+    this.districtName,
+    this.commune,
+    this.quartier,
+    this.address,
+    this.pastorName,
+    this.phone,
+    this.whatsapp,
+    this.email,
+    this.latitude,
+    this.longitude,
+    this.schedule,
+    this.description,
     this.imageUrl,
+    this.links = const {},
   });
 
   final String id;
   final String name;
-  final String area;
-  final String district;
-  final String zone;
-  final String address;
-  final String pastor;
-  final String phone;
-  final String schedule;
-  final String imagePath;
+  final String? districtName;
+  final String? commune;
+  final String? quartier;
+  final String? address;
+  final String? pastorName;
+  final String? phone;
+  final String? whatsapp;
+  final String? email;
+  final double? latitude;
+  final double? longitude;
+  final String? schedule;
+  final String? description;
   final String? imageUrl;
 
-  bool matches(String query) {
-    final normalized = query.trim().toLowerCase();
-    if (normalized.isEmpty) return true;
+  /// Libelle affiche (« Facebook ») vers l'adresse.
+  final Map<String, String> links;
 
-    return name.toLowerCase().contains(normalized) ||
-        area.toLowerCase().contains(normalized) ||
-        district.toLowerCase().contains(normalized) ||
-        zone.toLowerCase().contains(normalized);
+  String? get locationLine => joinNonEmpty([quartier, commune]);
+
+  String? get fullAddress => joinNonEmpty([address, quartier, commune]);
+
+  bool get hasDirections =>
+      (latitude != null && longitude != null) || fullAddress != null;
+
+  /// « NR » pour « Église Foursquare Niangon Révélation ».
+  String get initials {
+    final words = name
+        .replaceFirst(RegExp(r'^[ÉéEe]glise\s+', caseSensitive: false), '')
+        .replaceFirst(RegExp(r'^foursquare\s*', caseSensitive: false), '')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return 'F';
+    if (words.length == 1) return words.first.substring(0, 1).toUpperCase();
+    return (words[0].substring(0, 1) + words[1].substring(0, 1)).toUpperCase();
+  }
+
+  bool matches(String query) {
+    final needle = normalizeForSearch(query);
+    if (needle.isEmpty) return true;
+    return [name, quartier, commune, districtName, address]
+        .whereType<String>()
+        .any((field) => normalizeForSearch(field).contains(needle));
   }
 }

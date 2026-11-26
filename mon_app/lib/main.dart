@@ -7,9 +7,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
+import 'app/router.dart';
+import 'app/routes.dart';
 import 'core/network/api_config.dart';
 import 'features/notifications/application/notification_registration_service.dart';
 import 'features/notifications/data/device_registration_api_client.dart';
@@ -25,6 +28,7 @@ const _notificationChannel = AndroidNotificationChannel(
 );
 
 final _localNotifications = FlutterLocalNotificationsPlugin();
+Map<String, dynamic>? _pendingNotificationData;
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -44,8 +48,14 @@ Future<void> main() async {
   }
 
   final preferences = await SharedPreferences.getInstance();
-  if (_canRegisterPushNotifications) {
-    unawaited(_startNotificationRegistration());
+  // Seulement apres l'accord donne dans l'app (question posee une fois).
+  if (_canRegisterPushNotifications &&
+      preferences.getBool('privacy_push_consent') == true) {
+    unawaited(
+      _startNotificationRegistration(
+        churchId: preferences.getString('membership_church_id'),
+      ),
+    );
   }
 
   runApp(
@@ -54,6 +64,13 @@ Future<void> main() async {
       child: const FoursquareApp(),
     ),
   );
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final pending = _pendingNotificationData;
+    if (pending != null) {
+      _pendingNotificationData = null;
+      _onNotificationTap(pending);
+    }
+  });
 }
 
 void handleForegroundMessage(RemoteMessage message) {
@@ -142,17 +159,30 @@ void _onNotificationTap(Map<String, dynamic> data, {String? messageId}) {
   debugPrint('[FCM] Donnees notification: $data');
 
   final type = data['type']?.toString().toLowerCase();
+  final context = rootNavigatorKey.currentContext;
+  if (context == null) {
+    _pendingNotificationData = data;
+    return;
+  }
   switch (type) {
     case 'alert':
     case 'general':
       debugPrint('[FCM] Navigation cible: accueil');
       break;
     case 'news':
+      final newsId = data['news_id']?.toString() ?? data['id']?.toString();
+      if (newsId != null && newsId.isNotEmpty) {
+        context.push(AppRoutes.article(newsId));
+      }
       debugPrint(
         '[FCM] Navigation cible: actualite ${data['news_id'] ?? data['id'] ?? ''}',
       );
       break;
     case 'event':
+      final eventId = data['event_id']?.toString() ?? data['id']?.toString();
+      if (eventId != null && eventId.isNotEmpty) {
+        context.push(AppRoutes.event(eventId));
+      }
       debugPrint(
         '[FCM] Navigation cible: evenement ${data['event_id'] ?? data['id'] ?? ''}',
       );
@@ -168,12 +198,13 @@ void _onNotificationTap(Map<String, dynamic> data, {String? messageId}) {
   }
 }
 
-Future<void> _startNotificationRegistration() async {
+Future<void> _startNotificationRegistration({String? churchId}) async {
   try {
     final service = NotificationRegistrationService(
       messaging: FirebasePushMessagingClient(),
       devices: DeviceRegistrationApiClient(),
       platform: _currentDevicePlatform,
+      churchId: churchId,
     );
 
     await service.start();

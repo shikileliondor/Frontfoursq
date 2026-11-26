@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:mon_app/features/devices/data/device_repository.dart';
+import 'package:FoursquareCiv/features/devices/data/device_repository.dart';
 
 void main() {
   test('posts FCM token to devices endpoint', () async {
@@ -23,6 +23,7 @@ void main() {
       'fcm_token': 'fcm-token',
       'platform': 'android',
       'app_version': '1.0.0',
+      'church_id': null,
     });
   });
 

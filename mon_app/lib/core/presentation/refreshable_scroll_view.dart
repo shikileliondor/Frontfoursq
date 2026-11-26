@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app/theme/app_theme.dart';
+import '../../app/theme/app_colors.dart';
 
 /// Une liste que l'on recharge en tirant vers le bas.
 ///
@@ -28,7 +28,7 @@ class RefreshableScrollView extends StatelessWidget {
   Widget build(BuildContext context) {
     return RefreshIndicator(
       onRefresh: onRefresh,
-      color: AppTheme.actionRed,
+      color: AppColors.red,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: slivers,

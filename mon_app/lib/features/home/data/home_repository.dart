@@ -1,38 +1,49 @@
-import '../../events/data/events.dart';
-import '../../news/data/news_articles.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../../core/network/json.dart';
+import '../../events/data/event_repository.dart';
+import '../../events/domain/models/event.dart';
+import '../../news/data/news_repository.dart';
+import '../../membership/presentation/membership_provider.dart';
 import '../domain/models/home_snapshot.dart';
-import 'home_api_data_source.dart';
+
+final homeRepositoryProvider = Provider<HomeRepository>(
+  (ref) => HomeRepository(ref.watch(apiClientProvider)),
+);
+
+final homeProvider = FutureProvider<HomeSnapshot>(
+  (ref) => ref
+      .watch(homeRepositoryProvider)
+      .fetchHome(ref.watch(membershipProvider).churchId),
+);
 
 class HomeRepository {
-  HomeRepository({HomeApiDataSource? apiDataSource})
-    : _apiDataSource = apiDataSource ?? HomeApiDataSource();
+  HomeRepository(this._api);
 
-  final HomeApiDataSource _apiDataSource;
+  final ApiClient _api;
 
-  /// Ne leve jamais : l'accueil reste lisible hors ligne. Mais le repli est
-  /// annonce dans `source`, pour que l'ecran puisse le dire au lieu de faire
-  /// passer du contenu de demonstration pour la realite.
-  Future<HomeSnapshot> getHome() async {
-    try {
-      final snapshot = await _apiDataSource.fetchHome();
+  Future<HomeSnapshot> fetchHome([String? churchId]) async {
+    final data = (await _api.get(
+      '/home',
+      query: {if (churchId != null) 'for_church_id': churchId},
+    )).object;
+    final featured = readList(data, 'featured_news').map(newsArticleFromJson);
+    final latest = readList(data, 'latest_news').map(newsArticleFromJson);
 
-      // Une API qui repond « rien a afficher » n'est pas une panne, mais un
-      // accueil vide n'aide personne : on montre la demonstration en le disant.
-      if (!snapshot.isEmpty) return snapshot;
-    } catch (_) {
-      // Hors ligne, maintenance, DNS : le repli est le meme.
-    }
+    final featuredEvent = readMap(data, 'featured_event');
+    final events = [
+      if (featuredEvent != null) eventFromJson(featuredEvent),
+      ...readList(data, 'upcoming_events').map(eventFromJson),
+    ];
+    final seen = <String>{};
 
-    return _fallback();
-  }
-
-  HomeSnapshot _fallback() {
     return HomeSnapshot(
-      featuredArticles: newsArticles.take(4).toList(growable: false),
-      latestArticles: newsArticles,
-      upcomingEvents: fallbackEvents,
-      featuredEvent: fallbackEvents.isEmpty ? null : fallbackEvents.first,
-      source: HomeSource.fallback,
+      headlines: (featured.isNotEmpty ? featured : latest.take(3)).toList(),
+      latestNews: latest.toList(),
+      upcomingEvents: upcomingEvents(
+        events.where((e) => seen.add(e.id)).toList(),
+      ).where((e) => e.timing != EventTiming.past).toList(),
     );
   }
 }

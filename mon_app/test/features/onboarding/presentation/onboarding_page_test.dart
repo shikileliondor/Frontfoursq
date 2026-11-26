@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mon_app/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:FoursquareCiv/features/onboarding/presentation/pages/onboarding_page.dart';
 
 void main() {
   Future<void> pumpOnboarding(

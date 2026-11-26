@@ -14,15 +14,15 @@ class DeviceRepository {
     required String platform,
     String appVersion = '1.0.0',
     String? churchId,
+    bool? notificationsEnabled,
   }) async {
     final payload = <String, Object?>{
       'fcm_token': fcmToken,
       'platform': platform,
       'app_version': appVersion,
+      'church_id': churchId,
+      'notifications_enabled': ?notificationsEnabled,
     };
-    if (churchId != null && churchId.isNotEmpty) {
-      payload['church_id'] = churchId;
-    }
 
     final response = await _client.post(
       Uri.parse('${ApiConfig.baseUrl}/devices'),

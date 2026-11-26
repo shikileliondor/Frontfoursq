@@ -1,165 +1,171 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/theme/app_colors.dart';
+import '../../../../core/constants/app_icons.dart';
+import '../../../../core/formatting/formatters.dart';
+import '../../../../core/presentation/cover_image.dart';
+import '../../../../core/presentation/external_actions.dart';
+import '../../../../core/presentation/skeleton.dart';
+import '../../../../core/presentation/ui.dart';
+import '../../data/news_repository.dart';
 import '../../domain/models/news_article.dart';
-import '../widgets/news_article_image.dart';
 
-class NewsDetailPage extends StatelessWidget {
-  const NewsDetailPage({
-    required this.article,
-    required this.onBack,
-    super.key,
-  });
+class NewsDetailPage extends ConsumerWidget {
+  const NewsDetailPage({required this.id, this.initial, super.key});
 
-  final NewsArticle article;
-  final VoidCallback onBack;
+  final String id;
+
+  /// L'article deja affiche dans la liste : la page s'ouvre sans attendre,
+  /// le texte complet arrive ensuite.
+  final NewsArticle? initial;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = ref.watch(newsArticleProvider(id));
+    final article = detail.value ?? initial;
+    void retry() => ref.invalidate(newsArticleProvider(id));
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Stack(
-            children: [
-              AspectRatio(
-                aspectRatio: 1.7,
-                child: NewsArticleImage(
-                  article: article,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.center,
-                ),
-              ),
-              Positioned(
-                left: 16,
-                top: 16,
-                child: _RoundIconButton(
-                  tooltip: 'Retour',
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  onPressed: onBack,
-                ),
-              ),
-              Positioned(
-                right: 16,
-                top: 16,
-                child: _RoundIconButton(
-                  tooltip: 'Partager',
-                  icon: Icons.share_outlined,
-                  onPressed: () {},
-                ),
-              ),
-            ],
-          ),
+    if (article == null) {
+      return Scaffold(
+        body: Column(
+          children: [
+            const DetailTopBar(),
+            Expanded(
+              child: detail.hasError
+                  ? ErrorState(error: detail.error, onRetry: retry)
+                  : const LoadingState(),
+            ),
+          ],
         ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
-          sliver: SliverList.list(
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: article.badgeColor,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      article.badgeLabel,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0,
-                      ),
+      );
+    }
+
+    final date = article.publishedAt;
+    final content = detail.value?.content;
+
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          const SliverToBoxAdapter(child: DetailTopBar()),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 48),
+            sliver: SliverList.list(
+              children: [
+                if (article.coverUrl != null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    child: AspectRatio(
+                      aspectRatio: 4 / 3,
+                      child: CoverImage(url: article.coverUrl),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      article.typeLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF98A0B3),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  const SizedBox(height: 20),
+                ],
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ScopePill(article.scope),
+                    if (article.sourceLabel != null)
+                      Pill(label: article.sourceLabel!),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  article.title,
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.6,
+                    height: 1.2,
+                  ),
+                ),
+                if (date != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Publié le ${FrenchDates.date(date)}',
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                article.title,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w900,
-                  height: 1.18,
-                  letterSpacing: 0,
+                const SizedBox(height: 18),
+                AppCard(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: QuickAction(
+                    icon: AppIcons.message,
+                    label: 'Partager sur WhatsApp',
+                    color: AppColors.green,
+                    onTap: () => openExternal(
+                      context,
+                      () => ExternalActions.shareToWhatsApp(
+                        _newsShareText(article),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                article.date,
-                style: const TextStyle(
-                  color: Color(0xFF98A0B3),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0,
-                ),
-              ),
-              const SizedBox(height: 10),
-              const SizedBox(
-                width: 34,
-                child: Divider(
-                  color: Color(0xFFE31E2D),
-                  height: 18,
-                  thickness: 1.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                article.body,
-                style: const TextStyle(
-                  color: Color(0xFF25324B),
-                  fontSize: 14,
-                  height: 1.55,
-                  letterSpacing: 0,
-                ),
-              ),
-            ],
+                const SizedBox(height: 20),
+                if (content != null)
+                  _Paragraphs(content)
+                else ...[
+                  if (article.excerpt != null) _Paragraphs(article.excerpt!),
+                  const SizedBox(height: 16),
+                  if (detail.isLoading)
+                    const SkeletonParagraph()
+                  else if (detail.hasError)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: retry,
+                        icon: const Icon(AppIcons.retry),
+                        label: const Text("Charger l'article complet"),
+                      ),
+                    ),
+                ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _RoundIconButton extends StatelessWidget {
-  const _RoundIconButton({
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-  });
+String _newsShareText(NewsArticle article) {
+  final description = article.excerpt ?? article.content;
+  return [
+    'Actualité Foursquare CI',
+    article.title,
+    if (description != null && description.trim().isNotEmpty)
+      description.trim(),
+  ].join('\n\n');
+}
 
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onPressed;
+class _Paragraphs extends StatelessWidget {
+  const _Paragraphs(this.text);
+
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      shape: const CircleBorder(),
-      elevation: 2,
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        icon: Icon(icon, size: 19, color: const Color(0xFF102A63)),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final paragraph in text.split('\n\n'))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Text(
+              paragraph,
+              style: const TextStyle(
+                fontSize: 15.5,
+                color: AppColors.body,
+                height: 1.65,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

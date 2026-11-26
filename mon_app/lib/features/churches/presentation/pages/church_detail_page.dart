@@ -1,269 +1,245 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/routes.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../core/constants/app_icons.dart';
+import '../../../../core/presentation/external_actions.dart';
+import '../../../../core/presentation/ui.dart';
+import '../../data/church_repository.dart';
 import '../../domain/models/church.dart';
-import '../widgets/church_image.dart';
+import '../widgets/church_avatar.dart';
 
-class ChurchDetailPage extends StatelessWidget {
+class ChurchDetailPage extends ConsumerWidget {
   const ChurchDetailPage({
-    required this.church,
-    required this.onBack,
+    required this.id,
+    this.initial,
+    this.showDirectoryAction = false,
+    this.showTopBar = true,
+    this.footer,
     super.key,
   });
 
-  final Church church;
-  final VoidCallback onBack;
+  final String id;
+  final Church? initial;
+  final bool showDirectoryAction;
+  final bool showTopBar;
+  final Widget? footer;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = initial == null ? ref.watch(churchProvider(id)) : null;
+    final church = initial ?? detail?.value;
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Stack(
-            children: [
-              AspectRatio(
-                aspectRatio: 1.7,
-                child: ChurchImage(
-                  church: church,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.center,
-                ),
-              ),
-              Positioned(
-                left: 16,
-                top: 16,
-                child: Material(
-                  color: Colors.white,
-                  shape: const CircleBorder(),
-                  elevation: 2,
-                  child: IconButton(
-                    tooltip: 'Retour',
-                    onPressed: onBack,
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      size: 19,
-                      color: Color(0xFF102A63),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+    if (church == null) {
+      return Scaffold(
+        body: Column(
+          children: [
+            if (showTopBar)
+              const DetailTopBar()
+            else
+              SizedBox(height: MediaQuery.paddingOf(context).top + 16),
+            Expanded(
+              child: detail?.hasError ?? false
+                  ? ErrorState(
+                      error: detail?.error,
+                      onRetry: () => ref.invalidate(churchProvider(id)),
+                    )
+                  : const LoadingState(),
+            ),
+          ],
         ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
-          sliver: SliverList.list(
-            children: [
-              Text(
-                church.name,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w900,
-                  height: 1.15,
-                  letterSpacing: 0,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _Pill(label: church.district, color: Color(0xFFEFF4FF)),
-                  _Pill(label: church.zone, color: Color(0xFFFDF2FA)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const SizedBox(
-                width: 36,
-                child: Divider(
-                  color: Color(0xFFE31E2D),
-                  height: 20,
-                  thickness: 1.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              _DetailRow(
-                icon: Icons.location_on_outlined,
-                label: 'ADRESSE',
-                value: church.address,
-              ),
-              _DetailRow(
-                icon: Icons.person_outline_rounded,
-                label: 'PASTEUR',
-                value: church.pastor,
-              ),
-              _DetailRow(
-                icon: Icons.phone_outlined,
-                label: 'TELEPHONE',
-                value: church.phone,
-              ),
-              _DetailRow(
-                icon: Icons.schedule_rounded,
-                label: 'CULTES',
-                value: church.schedule,
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: const [
-                  Expanded(
-                    child: _ActionButton(
-                      icon: Icons.near_me_outlined,
-                      label: 'Itineraire',
-                      color: Color(0xFFE31E2D),
-                    ),
-                  ),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: _ActionButton(
-                      icon: Icons.phone_outlined,
-                      label: 'Appeler',
-                      color: Color(0xFF102A63),
-                    ),
-                  ),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: _ActionButton(
-                      icon: Icons.chat_bubble_outline_rounded,
-                      label: 'WhatsApp',
-                      color: Color(0xFF25D366),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
+      );
+    }
 
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFEDEFF4))),
+    void open(Future<bool> Function() action) => openExternal(context, action);
+    void directions() => open(
+      () => ExternalActions.directions(
+        latitude: church.latitude,
+        longitude: church.longitude,
+        query: "${church.name}, ${church.fullAddress ?? ''}, Côte d'Ivoire",
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: const Color(0xFFE31E2D)),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    );
+
+    final actions = [
+      if (church.hasDirections)
+        QuickAction(
+          icon: AppIcons.directions,
+          label: 'Itinéraire',
+          color: AppColors.blue,
+          onTap: directions,
+        ),
+      if (showDirectoryAction)
+        QuickAction(
+          icon: AppIcons.church,
+          label: 'Autres églises',
+          color: AppColors.red,
+          onTap: () => context.push(AppRoutes.directory),
+        ),
+      if (church.phone != null)
+        QuickAction(
+          icon: AppIcons.phone,
+          label: 'Appeler',
+          onTap: () => open(() => ExternalActions.call(church.phone!)),
+        ),
+      if (church.whatsapp != null)
+        QuickAction(
+          icon: AppIcons.message,
+          label: 'WhatsApp',
+          color: AppColors.green,
+          onTap: () => open(() => ExternalActions.whatsApp(church.whatsapp!)),
+        ),
+      if (church.email != null)
+        QuickAction(
+          icon: AppIcons.mail,
+          label: 'E-mail',
+          color: AppColors.purple,
+          onTap: () => open(() => ExternalActions.email(church.email!)),
+        ),
+    ];
+
+    final rows = [
+      if (church.fullAddress != null)
+        InfoRow(
+          icon: AppIcons.location,
+          label: 'Adresse',
+          value: church.fullAddress!,
+          onTap: directions,
+        ),
+      if (church.schedule != null)
+        InfoRow(icon: AppIcons.clock, label: 'Cultes', value: church.schedule!),
+      if (church.pastorName != null)
+        InfoRow(
+          icon: AppIcons.person,
+          label: 'Pasteur',
+          value: church.pastorName!,
+        ),
+      if (church.phone != null)
+        InfoRow(
+          icon: AppIcons.phone,
+          label: 'Téléphone',
+          value: church.phone!,
+          onTap: () => open(() => ExternalActions.call(church.phone!)),
+        ),
+    ];
+
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          if (showTopBar)
+            const SliverToBoxAdapter(child: DetailTopBar())
+          else
+            SliverToBoxAdapter(
+              child: SizedBox(height: MediaQuery.paddingOf(context).top + 16),
+            ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 48),
+            sliver: SliverList.list(
               children: [
+                Center(child: ChurchAvatar(church: church, size: 88)),
+                const SizedBox(height: 16),
                 Text(
-                  label,
+                  church.name,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
-                    color: Color(0xFF98A2B3),
-                    fontSize: 10,
+                    fontSize: 24,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 0,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    color: Color(0xFF102A63),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
                     height: 1.2,
-                    letterSpacing: 0,
                   ),
                 ),
+                if (church.locationLine != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    church.locationLine!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: AppColors.muted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                if (church.districtName != null) ...[
+                  const SizedBox(height: 12),
+                  Center(child: Pill(label: church.districtName!)),
+                ],
+                const SizedBox(height: 24),
+                if (actions.isNotEmpty) ...[
+                  AppCard(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceEvenly,
+                      runSpacing: 8,
+                      children: actions,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (rows.isNotEmpty)
+                  AppCard(
+                    child: Column(children: withDividers(rows, indent: 70)),
+                  )
+                else
+                  const AppCard(
+                    padding: EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        SoftIcon(
+                          AppIcons.info,
+                          color: AppColors.blue,
+                          background: AppColors.blueSoft,
+                        ),
+                        SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            'Les horaires et contacts de cette église seront bientôt disponibles.',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: AppColors.muted,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (church.description != null) ...[
+                  const SizedBox(height: 28),
+                  const SectionHeader('À propos'),
+                  Text(
+                    church.description!,
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      color: AppColors.body,
+                      height: 1.65,
+                    ),
+                  ),
+                ],
+                if (church.links.isNotEmpty) ...[
+                  const SizedBox(height: 28),
+                  const SectionHeader('Sur internet'),
+                  AppCard(
+                    child: Column(
+                      children: withDividers([
+                        for (final MapEntry(key: label, value: url)
+                            in church.links.entries)
+                          InfoRow(
+                            icon: AppIcons.link,
+                            label: label,
+                            value: url,
+                            onTap: () => open(() => ExternalActions.web(url)),
+                          ),
+                      ], indent: 70),
+                    ),
+                  ),
+                ],
+                if (footer != null) ...[const SizedBox(height: 32), footer!],
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: Color(0xFF3154C7),
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0,
-        ),
-      ),
-    );
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    required this.icon,
-    required this.label,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 58,
-      child: FilledButton(
-        onPressed: () {},
-        style: FilledButton.styleFrom(
-          backgroundColor: color,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 17),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
