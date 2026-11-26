@@ -51,11 +51,11 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyC6eV5geDvFpoRqr1lYJr5SjtnKM0ZzP4c',
-    appId: '1:479064744416:android:b74d722e9c3405488d4b85',
-    messagingSenderId: '479064744416',
-    projectId: 'foursquare-16e29',
-    storageBucket: 'foursquare-16e29.firebasestorage.app',
+    apiKey: 'AIzaSyCwWKzwiroudfcA8S4fBAS9EK5pL3qLCdM',
+    appId: '1:566771495122:android:23fad77ec10d381c38fd0b',
+    messagingSenderId: '566771495122',
+    projectId: 'foursquaremobileapi',
+    storageBucket: 'foursquaremobileapi.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(

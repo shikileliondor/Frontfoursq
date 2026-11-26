@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "479064744416",
-    "project_id": "foursquare-16e29",
-    "storage_bucket": "foursquare-16e29.firebasestorage.app"
+    "project_number": "566771495122",
+    "project_id": "foursquaremobileapi",
+    "storage_bucket": "foursquaremobileapi.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:479064744416:android:b74d722e9c3405488d4b85",
+        "mobilesdk_app_id": "1:566771495122:android:23fad77ec10d381c38fd0b",
         "android_client_info": {
-          "package_name": "com.example.mon_app"
+          "package_name": "net.studiobeyam.foursquareci"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyC6eV5geDvFpoRqr1lYJr5SjtnKM0ZzP4c"
+          "current_key": "AIzaSyCwWKzwiroudfcA8S4fBAS9EK5pL3qLCdM"
         }
       ],
       "services": {

@@ -1,4 +1,4 @@
-package com.example.mon_app
+package net.studiobeyam.foursquareci
 
 import io.flutter.embedding.android.FlutterActivity
 
