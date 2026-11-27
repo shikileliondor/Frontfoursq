@@ -14,6 +14,8 @@ class AppNotification {
     this.type,
     this.newsId,
     this.eventId,
+    this.dailyVerseId,
+    this.meditationId,
     this.sentAt,
   });
 
@@ -25,6 +27,8 @@ class AppNotification {
   final String? type;
   final String? newsId;
   final String? eventId;
+  final String? dailyVerseId;
+  final String? meditationId;
   final DateTime? sentAt;
 }
 
@@ -36,10 +40,7 @@ final notificationsProvider = FutureProvider<List<AppNotification>>((
       .watch(apiClientProvider)
       .get(
         '/notifications',
-        query: {
-          'per_page': '50',
-          if (churchId != null) 'for_church_id': churchId,
-        },
+        query: {'per_page': '50', 'for_church_id': ?churchId},
       );
   return response.items.map(notificationFromJson).toList()..sort((a, b) {
     final x = a.sentAt, y = b.sentAt;
@@ -56,6 +57,8 @@ AppNotification notificationFromJson(Map<String, dynamic> json) {
     type: readString(json, ['type'])?.toUpperCase(),
     newsId: readString(json, ['news_id', 'news_slug']),
     eventId: readString(json, ['event_id', 'event_slug']),
+    dailyVerseId: readString(json, ['daily_verse_id']),
+    meditationId: readString(json, ['daily_meditation_id']),
     sentAt: readDate(json, ['sent_at', 'created_at']),
   );
 }

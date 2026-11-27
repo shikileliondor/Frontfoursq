@@ -73,12 +73,24 @@ class DeviceRegistration {
     required this.platform,
     required this.appVersion,
     this.churchId,
+    this.notificationsEnabled,
   });
 
   final String fcmToken;
   final String platform;
   final String appVersion;
   final String? churchId;
+
+  /// `null` : laisser la valeur du serveur.
+  final bool? notificationsEnabled;
+
+  Map<String, Object?> toJson() => {
+    'fcm_token': fcmToken,
+    'platform': platform,
+    'app_version': appVersion,
+    'church_id': churchId,
+    'notifications_enabled': ?notificationsEnabled,
+  };
 
   @override
   bool operator ==(Object other) {
@@ -87,9 +99,16 @@ class DeviceRegistration {
             other.fcmToken == fcmToken &&
             other.platform == platform &&
             other.appVersion == appVersion &&
-            other.churchId == churchId;
+            other.churchId == churchId &&
+            other.notificationsEnabled == notificationsEnabled;
   }
 
   @override
-  int get hashCode => Object.hash(fcmToken, platform, appVersion, churchId);
+  int get hashCode => Object.hash(
+    fcmToken,
+    platform,
+    appVersion,
+    churchId,
+    notificationsEnabled,
+  );
 }

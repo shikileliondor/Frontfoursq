@@ -15,21 +15,27 @@ class ApiException implements Exception {
     this.message, {
     this.kind = ApiFailureKind.invalidResponse,
     this.statusCode,
+    this.fields = const {},
   });
 
   const ApiException.network()
     : message = 'Connexion au serveur impossible',
       kind = ApiFailureKind.network,
-      statusCode = null;
+      statusCode = null,
+      fields = const {};
 
   const ApiException.timeout()
     : message = "Le serveur met trop de temps à répondre",
       kind = ApiFailureKind.timeout,
-      statusCode = null;
+      statusCode = null,
+      fields = const {};
 
   final String message;
   final ApiFailureKind kind;
   final int? statusCode;
+
+  /// Erreurs de validation (`422`) : champ -> message.
+  final Map<String, String> fields;
 
   String get userTitle => switch (kind) {
     ApiFailureKind.network => 'Connexion impossible',
@@ -84,22 +90,51 @@ class ApiClient {
   final http.Client _client;
   final String _baseUrl;
 
-  Future<ApiResponse> get(
-    String path, {
-    Map<String, String> query = const {},
-  }) async {
+  Future<ApiResponse> get(String path, {Map<String, String> query = const {}}) {
     final uri = Uri.parse(
       '$_baseUrl$path',
     ).replace(queryParameters: query.isEmpty ? null : query);
+    return _send(
+      path,
+      () => _client.get(uri, headers: const {'Accept': 'application/json'}),
+    );
+  }
+
+  Future<ApiResponse> post(String path, Map<String, Object?> body) {
+    return _send(
+      path,
+      () => _client.post(
+        Uri.parse('$_baseUrl$path'),
+        headers: const {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(body),
+      ),
+    );
+  }
+
+  Future<ApiResponse> _send(
+    String path,
+    Future<http.Response> Function() request,
+  ) async {
     late final http.Response response;
     try {
-      response = await _client
-          .get(uri, headers: const {'Accept': 'application/json'})
-          .timeout(const Duration(seconds: 20));
+      response = await request().timeout(const Duration(seconds: 20));
     } on TimeoutException {
       throw const ApiException.timeout();
     } on http.ClientException {
       throw const ApiException.network();
+    }
+
+    // Toujours en UTF-8 : sans charset dans l'en-tete, `response.body`
+    // decoderait en latin-1 et casserait les accents.
+    Object? decoded;
+    var isJson = true;
+    try {
+      decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      isJson = false;
     }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -107,15 +142,10 @@ class ApiClient {
         'HTTP ${response.statusCode} sur $path',
         kind: ApiFailureKind.server,
         statusCode: response.statusCode,
+        fields: _fields(decoded),
       );
     }
-
-    // Toujours en UTF-8 : sans charset dans l'en-tete, `response.body`
-    // decoderait en latin-1 et casserait les accents.
-    late final Object? decoded;
-    try {
-      decoded = jsonDecode(utf8.decode(response.bodyBytes));
-    } on FormatException {
+    if (!isJson) {
       throw const ApiException(
         'Réponse JSON invalide',
         kind: ApiFailureKind.invalidResponse,
@@ -125,5 +155,16 @@ class ApiClient {
       throw ApiException('Reponse invalide sur $path');
     }
     return ApiResponse(decoded['data'], decoded['meta']);
+  }
+
+  static Map<String, String> _fields(Object? decoded) {
+    final fields = switch (decoded) {
+      {'error': {'fields': final Map<String, dynamic> map}} => map,
+      _ => const <String, dynamic>{},
+    };
+    return {
+      for (final MapEntry(:key, :value) in fields.entries)
+        key: value is List ? value.join('\n') : '$value',
+    };
   }
 }

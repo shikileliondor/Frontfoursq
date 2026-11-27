@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -114,6 +115,12 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color, background) = switch (notification.type) {
+      'DAILY_VERSE' => (LucideIcons.bookOpen, AppColors.red, AppColors.redSoft),
+      'DAILY_MEDITATION' => (
+        LucideIcons.sunrise,
+        AppColors.goldDark,
+        AppColors.goldSoft,
+      ),
       'NEWS' => (Icons.article_rounded, AppColors.blue, AppColors.blueSoft),
       'EVENT' => (Icons.event_rounded, AppColors.purple, AppColors.purpleSoft),
       'ALERT' => (
@@ -123,7 +130,13 @@ class _NotificationTile extends StatelessWidget {
       ),
       _ => (Icons.campaign_rounded, AppColors.goldDark, AppColors.goldSoft),
     };
-    final target = notification.newsId != null
+    final target = notification.type == 'DAILY_VERSE'
+        ? AppRoutes.verses
+        : notification.type == 'DAILY_MEDITATION'
+        ? (notification.meditationId == null
+              ? AppRoutes.meditations
+              : AppRoutes.meditation(notification.meditationId!))
+        : notification.newsId != null
         ? AppRoutes.article(notification.newsId!)
         : notification.eventId != null
         ? AppRoutes.event(notification.eventId!)

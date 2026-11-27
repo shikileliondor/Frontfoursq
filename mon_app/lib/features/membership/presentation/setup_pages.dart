@@ -24,73 +24,102 @@ class _DistrictSetupPageState extends ConsumerState<DistrictSetupPage> {
   @override
   Widget build(BuildContext context) {
     final districts = ref.watch(districtsProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Choisir mon district')),
-      body: SafeArea(
-        child: Column(
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Étape 1/2',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+    final membership = ref.read(membershipProvider.notifier);
+    final canCancel = membership.canCancelSetup;
+    Future<void> cancel() async {
+      await membership.cancelSetup();
+      if (context.mounted) context.go(AppRoutes.home);
+    }
+
+    return PopScope(
+      // Ouvert depuis l'accueil : le retour Android annule le changement.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && canCancel) cancel();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Choisir mon district'),
+          leading: canCancel
+              ? IconButton(
+                  tooltip: 'Retour',
+                  icon: const Icon(AppIcons.back),
+                  onPressed: cancel,
+                )
+              : null,
+          automaticallyImplyLeading: false,
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Étape 1/2',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: TextField(
-                onChanged: (value) => setState(() => _query = value),
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(AppIcons.search),
-                  hintText: 'Rechercher un district',
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: TextField(
+                  onChanged: (value) => setState(() => _query = value),
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(AppIcons.search),
+                    hintText: 'Rechercher un district',
+                  ),
                 ),
               ),
-            ),
-            Expanded(
-              child: districts.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, _) => ErrorState(
-                  error: error,
-                  onRetry: () => ref.invalidate(districtsProvider),
+              Expanded(
+                child: districts.when(
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (error, _) => ErrorState(
+                    error: error,
+                    onRetry: () => ref.invalidate(districtsProvider),
+                  ),
+                  data: (items) {
+                    final query = normalizeForSearch(_query);
+                    final visible = items
+                        .where(
+                          (item) =>
+                              !_isPendingAttachment(item.name) &&
+                              normalizeForSearch(item.name).contains(query),
+                        )
+                        .toList();
+                    return ListView.separated(
+                      padding: const EdgeInsets.all(20),
+                      itemCount: visible.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final district = visible[index];
+                        return ListTile(
+                          title: Text(district.name),
+                          trailing: const Icon(AppIcons.chevronRight),
+                          onTap: () => context.go(
+                            AppRoutes.setupChurch,
+                            extra: district,
+                          ),
+                        );
+                      },
+                    );
+                  },
                 ),
-                data: (items) {
-                  final query = normalizeForSearch(_query);
-                  final visible = items
-                      .where(
-                        (item) =>
-                            !_isPendingAttachment(item.name) &&
-                            normalizeForSearch(item.name).contains(query),
-                      )
-                      .toList();
-                  return ListView.separated(
-                    padding: const EdgeInsets.all(20),
-                    itemCount: visible.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final district = visible[index];
-                      return ListTile(
-                        title: Text(district.name),
-                        trailing: const Icon(AppIcons.chevronRight),
-                        onTap: () =>
-                            context.go(AppRoutes.setupChurch, extra: district),
-                      );
-                    },
-                  );
+              ),
+              TextButton(
+                onPressed: () async {
+                  await ref
+                      .read(membershipProvider.notifier)
+                      .continueAsVisitor();
+                  if (context.mounted) context.go(AppRoutes.home);
                 },
+                child: const Text('Je découvre Foursquare'),
               ),
-            ),
-            TextButton(
-              onPressed: () async {
-                await ref.read(membershipProvider.notifier).continueAsVisitor();
-                if (context.mounted) context.go(AppRoutes.home);
-              },
-              child: const Text('Je découvre Foursquare'),
-            ),
-            const SizedBox(height: 12),
-          ],
+              const SizedBox(height: 12),
+            ],
+          ),
         ),
       ),
     );

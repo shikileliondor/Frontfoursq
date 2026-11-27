@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import '../../../meditation/meditation_pages.dart';
+import '../../../discover/discover_pages.dart';
+import '../../../daily_verse/verse_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -69,6 +72,18 @@ class HomePage extends ConsumerWidget {
                   padding: const EdgeInsets.only(top: 8, bottom: 32),
                   sliver: SliverList.list(
                     children: [
+                      if (data.dailyVerse != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                          child: DailyVerseCard(verse: data.dailyVerse!),
+                        ),
+                      if (data.dailyMeditation != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                          child: MeditationCard(
+                            meditation: data.dailyMeditation!,
+                          ),
+                        ),
                       if (data.headlines.isNotEmpty) ...[
                         const Padding(
                           padding: EdgeInsets.symmetric(horizontal: 20),
@@ -119,7 +134,14 @@ class HomePage extends ConsumerWidget {
                       const SizedBox(height: 28),
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 20),
-                        child: _FindChurchCard(),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            DiscoverTile(),
+                            SizedBox(height: 16),
+                            _FindChurchCard(),
+                          ],
+                        ),
                       ),
                     ],
                   ),

@@ -1,14 +1,13 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
 
-import '../../../core/network/api_config.dart';
-import '../../devices/data/device_repository.dart';
+import '../../../core/network/api_client.dart';
+import '../../notifications/application/notification_registration_service.dart';
+import '../../notifications/data/device_registration_api_client.dart';
 import '../../onboarding/presentation/providers/onboarding_providers.dart';
 
 /// Version de la politique de confidentialite publiee.
@@ -68,14 +67,13 @@ class PushConsent extends Notifier<bool?> {
 }
 
 class PrivacyRepository {
-  PrivacyRepository(this._ref, {http.Client? client})
-    : _client = client ?? http.Client();
+  PrivacyRepository(this._ref);
 
   static const _subjectKey = 'privacy_subject_id';
   static const _churchKey = 'membership_church_id';
 
   final Ref _ref;
-  final http.Client _client;
+  ApiClient get _api => _ref.read(apiClientProvider);
 
   /// Identifiant de cette installation, cree une seule fois.
   String get subjectId {
@@ -109,12 +107,12 @@ class PrivacyRepository {
         : '/privacy/consents/withdrawals';
     for (var attempt = 1; ; attempt++) {
       try {
-        await _post(path, body);
+        await _api.post(path, body);
         return;
-      } on PrivacyRequestException {
-        rethrow;
-      } catch (_) {
-        if (attempt == 3) rethrow;
+      } on ApiException catch (error) {
+        final status = error.statusCode;
+        final retryable = status == null || status >= 500;
+        if (!retryable || attempt == 3) rethrow;
         await Future<void>.delayed(Duration(seconds: attempt * 2));
       }
     }
@@ -125,11 +123,14 @@ class PrivacyRepository {
     if (_platform == 'web') return;
     final token = await FirebaseMessaging.instance.getToken();
     if (token == null || token.isEmpty) return;
-    await DeviceRepository().registerDevice(
-      fcmToken: token,
-      platform: _platform,
-      churchId: _ref.read(sharedPreferencesProvider).getString(_churchKey),
-      notificationsEnabled: _ref.read(pushConsentProvider) ?? false,
+    await DeviceRegistrationApiClient(api: _api).registerDevice(
+      DeviceRegistration(
+        fcmToken: token,
+        platform: _platform,
+        churchId: _ref.read(sharedPreferencesProvider).getString(_churchKey),
+        notificationsEnabled: _ref.read(pushConsentProvider) ?? false,
+        appVersion: '1.0.0',
+      ),
     );
   }
 
@@ -180,15 +181,20 @@ class PrivacyRepository {
     String? details,
     String? eventId,
   }) async {
-    final data = await _post('/privacy/data-requests', {
-      'type': type.apiValue,
-      'full_name': fullName,
-      'phone': phone,
-      'email': email,
-      'event_id': eventId,
-      'details': details,
-      'privacy_notice_version': privacyPolicyVersion,
-    });
+    final Object? data;
+    try {
+      data = (await _api.post('/privacy/data-requests', {
+        'type': type.apiValue,
+        'full_name': fullName,
+        'phone': phone,
+        'email': email,
+        'event_id': eventId,
+        'details': details,
+        'privacy_notice_version': privacyPolicyVersion,
+      })).data;
+    } on ApiException catch (error) {
+      throw _toPrivacyError(error);
+    }
     final reference = switch (data) {
       {'reference': final String value} => value,
       final Map<String, dynamic> map =>
@@ -204,65 +210,20 @@ class PrivacyRepository {
     return reference;
   }
 
-  Future<Object?> _post(String path, Map<String, Object?> body) async {
-    final http.Response response;
-    try {
-      response = await _client
-          .post(
-            Uri.parse('${ApiConfig.baseUrl}$path'),
-            headers: const {
-              'Accept': 'application/json',
-              'Content-Type': 'application/json',
-            },
-            body: jsonEncode(body),
-          )
-          .timeout(const Duration(seconds: 20));
-    } on TimeoutException {
-      throw const PrivacyRequestException(
-        'Le serveur met trop de temps à répondre.',
-      );
-    } on http.ClientException {
-      throw const PrivacyRequestException(
-        'Connexion impossible. Vérifiez votre connexion internet.',
-      );
-    }
-
-    final decoded = _decode(response);
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      return decoded is Map<String, dynamic> ? decoded['data'] : null;
-    }
-    if (response.statusCode == 429) {
-      throw const PrivacyRequestException(
-        'Trop de demandes. Réessayez plus tard.',
-      );
-    }
-    final error = decoded is Map<String, dynamic> ? decoded['error'] : null;
-    final fields = <String, String>{};
-    if (error is Map<String, dynamic> && error['fields'] is Map) {
-      (error['fields'] as Map).forEach((key, value) {
-        final message = value is List ? value.join('\n') : value.toString();
-        fields[key.toString()] = message;
-      });
-    }
-    if (response.statusCode == 422) {
-      throw PrivacyRequestException(
+  static PrivacyRequestException _toPrivacyError(ApiException error) {
+    return switch (error.statusCode) {
+      422 => PrivacyRequestException(
         'Vérifiez les champs indiqués.',
-        fields: fields,
-      );
-    }
-    throw PrivacyRequestException(
-      error is Map<String, dynamic> && error['message'] is String
-          ? error['message'] as String
-          : 'Le service est indisponible. Réessayez plus tard.',
-    );
-  }
-
-  Object? _decode(http.Response response) {
-    try {
-      return jsonDecode(utf8.decode(response.bodyBytes));
-    } on FormatException {
-      return null;
-    }
+        fields: error.fields,
+      ),
+      429 => const PrivacyRequestException(
+        'Trop de demandes. Réessayez plus tard.',
+      ),
+      null => PrivacyRequestException(error.userMessage),
+      _ => const PrivacyRequestException(
+        'Le service est indisponible. Réessayez plus tard.',
+      ),
+    };
   }
 
   String get _platform {

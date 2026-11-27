@@ -12,6 +12,7 @@ final membershipProvider = NotifierProvider<MembershipController, Membership>(
 
 class MembershipController extends Notifier<Membership> {
   static const _configuredKey = 'membership_configured';
+  static const _changingKey = 'membership_changing';
   static const _districtIdKey = 'membership_district_id';
   static const _districtNameKey = 'membership_district_name';
   static const _churchIdKey = 'membership_church_id';
@@ -39,6 +40,7 @@ class MembershipController extends Notifier<Membership> {
     final preferences = ref.read(sharedPreferencesProvider);
     await Future.wait([
       preferences.setBool(_configuredKey, true),
+      preferences.remove(_changingKey),
       preferences.setString(_districtIdKey, districtId),
       preferences.setString(_districtNameKey, districtName),
       preferences.setString(_churchIdKey, churchId),
@@ -64,6 +66,7 @@ class MembershipController extends Notifier<Membership> {
     final preferences = ref.read(sharedPreferencesProvider);
     await Future.wait([
       preferences.setBool(_configuredKey, true),
+      preferences.remove(_changingKey),
       preferences.remove(_districtIdKey),
       preferences.remove(_districtNameKey),
       preferences.remove(_churchIdKey),
@@ -76,7 +79,31 @@ class MembershipController extends Notifier<Membership> {
   }
 
   Future<void> restartSetup() async {
-    await ref.read(sharedPreferencesProvider).setBool(_configuredKey, false);
+    final preferences = ref.read(sharedPreferencesProvider);
+    await Future.wait([
+      preferences.setBool(_configuredKey, false),
+      preferences.setBool(_changingKey, true),
+    ]);
     state = const Membership.initial();
+  }
+
+  /// Vrai quand le choix a ete rouvert depuis l'app : on peut l'annuler.
+  bool get canCancelSetup =>
+      ref.read(sharedPreferencesProvider).getBool(_changingKey) ?? false;
+
+  /// Retour sans rien changer : l'ancien rattachement est conserve.
+  Future<void> cancelSetup() async {
+    final preferences = ref.read(sharedPreferencesProvider);
+    await Future.wait([
+      preferences.setBool(_configuredKey, true),
+      preferences.remove(_changingKey),
+    ]);
+    state = Membership(
+      isConfigured: true,
+      districtId: preferences.getString(_districtIdKey),
+      districtName: preferences.getString(_districtNameKey),
+      churchId: preferences.getString(_churchIdKey),
+      churchName: preferences.getString(_churchNameKey),
+    );
   }
 }

@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../meditation/meditation.dart';
+import '../../discover/discover.dart';
+import '../../daily_verse/daily_verse.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
 import '../../events/data/event_repository.dart';
@@ -26,24 +29,37 @@ class HomeRepository {
   Future<HomeSnapshot> fetchHome([String? churchId]) async {
     final data = (await _api.get(
       '/home',
-      query: {if (churchId != null) 'for_church_id': churchId},
+      query: {'for_church_id': ?churchId},
     )).object;
-    final featured = readList(data, 'featured_news').map(newsArticleFromJson);
-    final latest = readList(data, 'latest_news').map(newsArticleFromJson);
-
-    final featuredEvent = readMap(data, 'featured_event');
-    final events = [
-      if (featuredEvent != null) eventFromJson(featuredEvent),
-      ...readList(data, 'upcoming_events').map(eventFromJson),
-    ];
-    final seen = <String>{};
-
-    return HomeSnapshot(
-      headlines: (featured.isNotEmpty ? featured : latest.take(3)).toList(),
-      latestNews: latest.toList(),
-      upcomingEvents: upcomingEvents(
-        events.where((e) => seen.add(e.id)).toList(),
-      ).where((e) => e.timing != EventTiming.past).toList(),
-    );
+    return homeSnapshotFromJson(data);
   }
 }
+
+/// Lit la reponse de `GET /home`.
+HomeSnapshot homeSnapshotFromJson(Map<String, dynamic>? data) {
+  final featured = readList(data, 'featured_news').map(newsArticleFromJson);
+  final latest = readList(data, 'latest_news').map(newsArticleFromJson);
+
+  final featuredEvent = readMap(data, 'featured_event');
+  final events = [
+    if (featuredEvent != null) eventFromJson(featuredEvent),
+    ...readList(data, 'upcoming_events').map(eventFromJson),
+  ];
+  final seen = <String>{};
+
+  return HomeSnapshot(
+    headlines: (featured.isNotEmpty ? featured : latest.take(3)).toList(),
+    latestNews: latest.toList(),
+    upcomingEvents: upcomingEvents(
+      events.where((e) => seen.add(e.id)).toList(),
+    ).where((e) => e.timing != EventTiming.past).toList(),
+    dailyVerse: dailyVerseFromJson(readMap(data, 'daily_verse')),
+    dailyMeditation: meditationFromJson(readMap(data, 'daily_meditation')),
+    socialLinks: socialLinksFromJson(readMap(data, 'social_links')),
+  );
+}
+
+/// Liens des reseaux nationaux, lus dans `/home`.
+final socialLinksProvider = Provider<SocialLinks>(
+  (ref) => ref.watch(homeProvider).value?.socialLinks ?? const SocialLinks(),
+);

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:FoursquareCiv/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:foursquare_civ/features/onboarding/presentation/pages/onboarding_page.dart';
 
 void main() {
   Future<void> pumpOnboarding(
@@ -21,7 +21,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Passer'), findsOneWidget);
-    expect(find.text('Suivant'), findsOneWidget);
+    expect(find.text('Continuer'), findsOneWidget);
     expect(find.text('Commencer'), findsNothing);
   });
 
@@ -31,15 +31,15 @@ void main() {
     var completionCount = 0;
     await pumpOnboarding(tester, onCompleted: () async => completionCount++);
 
-    await tester.tap(find.text('Suivant'));
+    await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
-    expect(find.text('Reste informe'), findsOneWidget);
+    expect(find.text('Ne manque aucun temps fort'), findsOneWidget);
 
-    await tester.tap(find.text('Suivant'));
+    await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
-    expect(find.text('Trouve ton eglise'), findsOneWidget);
+    expect(find.text('Ton église, toujours proche'), findsOneWidget);
     expect(find.text('Commencer'), findsOneWidget);
-    expect(find.text('Suivant'), findsNothing);
+    expect(find.text('Continuer'), findsNothing);
 
     await tester.tap(find.text('Commencer'));
     await tester.pumpAndSettle();
@@ -65,11 +65,11 @@ void main() {
     await pumpOnboarding(tester, onCompleted: () async {});
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Suivant'));
+    await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Suivant'));
+    await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:FoursquareCiv/features/onboarding/data/repositories/shared_preferences_onboarding_repository.dart';
+import 'package:foursquare_civ/features/onboarding/data/repositories/shared_preferences_onboarding_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

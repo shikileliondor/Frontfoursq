@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../features/meditation/meditation_pages.dart';
+import '../features/discover/discover_pages.dart';
+import '../features/daily_verse/verse_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -88,6 +91,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.notifications,
         builder: (context, state) => const NotificationsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.verses,
+        builder: (context, state) => const VersesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.meditations,
+        builder: (context, state) => const MeditationsPage(),
+      ),
+      GoRoute(
+        path: '/meditations/:id',
+        builder: (context, state) =>
+            MeditationDetailPage(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.discover,
+        builder: (context, state) => const DiscoverPage(),
+      ),
+      GoRoute(
+        path: '/discover/:key',
+        builder: (context, state) =>
+            DiscoverSectionPage(sectionKey: state.pathParameters['key']!),
       ),
       GoRoute(
         path: AppRoutes.directory,

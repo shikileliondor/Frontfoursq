@@ -1,4 +1,4 @@
-import 'package:FoursquareCiv/core/network/api_client.dart';
+import 'package:foursquare_civ/core/network/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

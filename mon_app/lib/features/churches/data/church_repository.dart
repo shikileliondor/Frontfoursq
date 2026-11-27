@@ -37,11 +37,7 @@ class ChurchRepository {
     do {
       final response = await _api.get(
         '/churches',
-        query: {
-          'per_page': '100',
-          'page': '$page',
-          if (districtId != null) 'district_id': districtId,
-        },
+        query: {'per_page': '100', 'page': '$page', 'district_id': ?districtId},
       );
       churches.addAll(response.items.map(churchFromJson));
       lastPage = response.lastPage;

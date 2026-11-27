@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../discover/discover_pages.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -68,6 +69,7 @@ class SettingsPage extends ConsumerWidget {
               error: (_, _) => const Text('Foursquare CI'),
             ),
           ),
+          const Padding(padding: EdgeInsets.all(20), child: FollowUsBlock()),
         ],
       ),
     );

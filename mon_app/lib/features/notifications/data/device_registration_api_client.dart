@@ -1,19 +1,13 @@
-import '../../devices/data/device_repository.dart';
+import '../../../core/network/api_client.dart';
 import '../application/notification_registration_service.dart';
 
+/// `POST /devices` : token FCM, eglise et preference de notifications.
 class DeviceRegistrationApiClient implements DeviceRegistrationClient {
-  DeviceRegistrationApiClient({DeviceRepository? repository})
-    : _repository = repository ?? DeviceRepository();
+  DeviceRegistrationApiClient({ApiClient? api}) : _api = api ?? ApiClient();
 
-  final DeviceRepository _repository;
+  final ApiClient _api;
 
   @override
-  Future<void> registerDevice(DeviceRegistration registration) {
-    return _repository.registerDevice(
-      fcmToken: registration.fcmToken,
-      platform: registration.platform,
-      appVersion: registration.appVersion,
-      churchId: registration.churchId,
-    );
-  }
+  Future<void> registerDevice(DeviceRegistration registration) =>
+      _api.post('/devices', registration.toJson());
 }
