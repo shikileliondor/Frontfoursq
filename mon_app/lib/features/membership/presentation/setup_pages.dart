@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../privacy/presentation/consent_sheets.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../../core/config/app_edition.dart';
+import '../../../core/constants/app_assets.dart';
 import '../../../app/routes.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/formatting/formatters.dart';
@@ -239,4 +242,96 @@ bool _isPendingAttachment(String name) {
   final normalized = normalizeForSearch(name);
   return normalized.contains('rattachement') &&
       normalized.contains('confirmer');
+}
+
+/// Edition pilote : une seule eglise proposee, avec la meme mention legale
+/// que le choix dans la liste. Refuser revient au mode visiteur.
+class PilotChurchSetupPage extends ConsumerWidget {
+  const PilotChurchSetupPage({required this.church, super.key});
+
+  final LockedChurch church;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final membership = ref.read(membershipProvider.notifier);
+    final canCancel = membership.canCancelSetup;
+    Future<void> cancel() async {
+      // Le routeur se reconstruit et rouvre l'accueil.
+      await membership.cancelSetup();
+    }
+
+    Future<void> join() async {
+      final confirmed = await showChurchConsentSheet(context, church.name);
+      if (confirmed == null) return;
+      if (confirmed) {
+        await membership.selectChurch(
+          districtId: church.districtId,
+          districtName: church.districtName,
+          churchId: church.id,
+          churchName: church.name,
+        );
+      } else {
+        await membership.continueAsVisitor();
+      }
+      // Pas de context.go : le routeur se reconstruit et ouvre l'accueil.
+    }
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && canCancel) cancel();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: canCancel
+              ? IconButton(
+                  tooltip: 'Retour',
+                  icon: const Icon(AppIcons.back),
+                  onPressed: cancel,
+                )
+              : null,
+          automaticallyImplyLeading: false,
+        ),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Image.asset(
+                    AppAssets.logo,
+                    key: const Key('pilot-church-logo'),
+                    width: 112,
+                    height: 112,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  church.name,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  church.districtName,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.muted),
+                ),
+                const SizedBox(height: 28),
+                FilledButton(
+                  onPressed: join,
+                  child: const Text('Rejoindre mon église'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

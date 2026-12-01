@@ -109,3 +109,16 @@ String normalizeForSearch(String value) {
   }
   return buffer.toString().trim();
 }
+
+/// L'API ecrit le gras des meditations en Markdown : `**texte**`.
+final _markdownBold = RegExp(r'\*\*(.+?)\*\*');
+
+/// `**texte**` devient `<strong>texte</strong>`.
+String markdownBoldToHtml(String text) => text.replaceAllMapped(
+  _markdownBold,
+  (match) => '<strong>${match[1]}</strong>',
+);
+
+/// Le meme texte sans les marques, pour un partage.
+String stripMarkdownBold(String text) =>
+    text.replaceAllMapped(_markdownBold, (match) => match[1]!);

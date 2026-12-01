@@ -4,10 +4,18 @@ import '../../core/network/api_client.dart';
 import '../../core/network/json.dart';
 
 class Leader {
-  const Leader({required this.name, this.position, this.photoUrl});
+  const Leader({
+    required this.name,
+    this.position,
+    this.description,
+    this.photoUrl,
+  });
 
   final String name;
   final String? position;
+
+  /// Courte presentation (equipe pastorale d'une eglise), ou `null`.
+  final String? description;
   final String? photoUrl;
 }
 
@@ -39,6 +47,7 @@ Leader? leaderFromJson(Map<String, dynamic> json) {
   return Leader(
     name: name,
     position: readString(json, ['position']),
+    description: readText(json, ['description']),
     photoUrl: readMediaUrl(json, ['photo']),
   );
 }

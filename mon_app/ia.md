@@ -156,3 +156,21 @@ arrondies à ombre douce, titres courts, beaucoup d'air.
 - Données à compléter dans l'admin : églises sans horaires, pasteur ni photo (15 sur 17 sans
   adresse, district « Rattachements à confirmer »), actualités sans `published_at`, aucun
   événement à venir. L'app paraît vide tant que ce n'est pas rempli — c'est voulu.
+
+## Édition pilote REVAPP (une seule église)
+
+Un seul code pour deux éditions, choisies au build :
+
+```bash
+flutter build appbundle --dart-define-from-file=config/revapp.json   # REVAPP, pilote Niangon Révélation
+flutter build appbundle                                              # app nationale, toutes les églises
+```
+
+- La config ([config/revapp.json](config/revapp.json)) est lue dans
+  [lib/core/config/app_edition.dart](lib/core/config/app_edition.dart). Le nom sous l'icône Android vient de
+  `APP_NAME`, via [android/app/build.gradle.kts](android/app/build.gradle.kts).
+- Une seule église est proposée, avec la même mention de consentement : Confirmer = rattaché,
+  Refuser = visiteur. « Gérer mon rattachement » (Paramètres) permet de confirmer ou de retirer.
+- Même identifiant Play Store (`net.studiobeyam.foursquareci`) : la version nationale sera une
+  mise à jour de REVAPP. Les testeurs gardent leur église.
+- ⚠️ Un build sans le fichier donne l'app nationale. iOS et web gardent « Foursquare CI ».

@@ -3,16 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../app/app_shell.dart';
 import '../../app/routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/formatting/formatters.dart';
 import '../../core/network/api_client.dart';
+import '../../core/network/paged.dart';
 import '../../core/presentation/cover_image.dart';
 import '../../core/presentation/html_content.dart';
 import '../../core/presentation/refreshable_scroll_view.dart';
 import '../../core/presentation/skeleton.dart';
 import '../../core/presentation/ui.dart';
 import '../daily_verse/verse_widgets.dart';
+import '../devotional_library/devotional_favorites.dart';
 import 'meditation.dart';
 
 /// Carte « Méditation du jour » de l'accueil.
@@ -53,8 +56,8 @@ class MeditationCard extends StatelessWidget {
                 ],
                 if (meditation.excerpt != null) ...[
                   const SizedBox(height: 8),
-                  Text(
-                    meditation.excerpt!,
+                  Text.rich(
+                    markdownBoldSpan(meditation.excerpt!),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: AppColors.body, height: 1.5),
@@ -116,36 +119,104 @@ class _Byline extends StatelessWidget {
 }
 
 /// Historique (`/meditations`).
-class MeditationsPage extends ConsumerWidget {
+class MeditationsPage extends ConsumerStatefulWidget {
   const MeditationsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MeditationsPage> createState() => _MeditationsPageState();
+}
+
+class _MeditationsPageState extends ConsumerState<MeditationsPage> {
+  String _query = '';
+  bool _favoritesOnly = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final meditations = ref.watch(meditationsProvider);
+    final favorites = ref.watch(devotionalFavoritesProvider);
+    final visibleMeditations = meditations.whenData((page) {
+      final query = normalizeForSearch(_query);
+      return PagedList(
+        items: page.items.where((meditation) {
+          final matchesSearch =
+              query.isEmpty ||
+              normalizeForSearch(
+                '${meditation.title} ${meditation.byline ?? ''} ${meditation.excerpt ?? ''}',
+              ).contains(query);
+          final matchesFavorite =
+              !_favoritesOnly ||
+              favorites.contains(meditationFavoriteKey(meditation.id));
+          return matchesSearch && matchesFavorite;
+        }).toList(),
+        page: page.page,
+        lastPage: page.lastPage,
+      );
+    });
     return Scaffold(
+      bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 0),
       body: RefreshableScrollView(
         onRefresh: () => ref.refresh(meditationsProvider.future),
         slivers: [
-          const SliverToBoxAdapter(child: DetailTopBar(title: 'Méditations')),
+          const SliverToBoxAdapter(
+            child: DetailTopBar(title: 'Bibliothèque spirituelle'),
+          ),
+          SliverToBoxAdapter(
+            child: DevotionalLibraryControls(
+              selectedIndex: 1,
+              favoritesOnly: _favoritesOnly,
+              searchHint: 'Rechercher une méditation',
+              onSearchChanged: (value) => setState(() => _query = value),
+              onFavoritesChanged: (value) =>
+                  setState(() => _favoritesOnly = value),
+            ),
+          ),
           ...pagedSlivers(
-            value: ref.watch(meditationsProvider),
+            value: visibleMeditations,
             onRetry: () => ref.invalidate(meditationsProvider),
             onLoadMore: () => ref.read(meditationsProvider.notifier).loadMore(),
-            emptyMessage: 'Aucune méditation publiée pour le moment',
+            emptyMessage: _query.isNotEmpty || _favoritesOnly
+                ? 'Aucune méditation ne correspond à votre recherche'
+                : 'Aucune méditation publiée pour le moment',
             itemBuilder: (m) => AppCard(
               onTap: () => context.push(AppRoutes.meditation(m.id)),
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (m.publicationDate != null)
-                    Text(
-                      FrenchDates.date(m.publicationDate!),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.subtle,
-                        fontWeight: FontWeight.w600,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: m.publicationDate == null
+                            ? const SizedBox.shrink()
+                            : Text(
+                                FrenchDates.date(m.publicationDate!),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.subtle,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                       ),
-                    ),
+                      IconButton(
+                        tooltip: favorites.contains(meditationFavoriteKey(m.id))
+                            ? 'Retirer des favoris'
+                            : 'Ajouter aux favoris',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => ref
+                            .read(devotionalFavoritesProvider.notifier)
+                            .toggle(meditationFavoriteKey(m.id)),
+                        icon: Icon(
+                          favorites.contains(meditationFavoriteKey(m.id))
+                              ? LucideIcons.heart
+                              : LucideIcons.heartPlus,
+                          color: favorites.contains(meditationFavoriteKey(m.id))
+                              ? AppColors.red
+                              : AppColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 6),
                   _Title(m.title, size: 16),
                   if (m.byline != null) ...[
@@ -154,8 +225,8 @@ class MeditationsPage extends ConsumerWidget {
                   ],
                   if (m.excerpt != null) ...[
                     const SizedBox(height: 6),
-                    Text(
-                      m.excerpt!,
+                    Text.rich(
+                      markdownBoldSpan(m.excerpt!),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: AppColors.body),
@@ -180,7 +251,10 @@ class MeditationDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(meditationProvider(id));
+    final favorites = ref.watch(devotionalFavoritesProvider);
+    final favoriteKey = meditationFavoriteKey(id);
     return Scaffold(
+      bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 0),
       body: detail.when(
         loading: () => const Column(
           children: [
@@ -231,18 +305,37 @@ class MeditationDetailPage extends ConsumerWidget {
                   if (m.byline != null) _Byline(m.byline!),
                   const SizedBox(height: 20),
                   if (m.content != null)
-                    HtmlContent(m.content!)
+                    HtmlContent(m.content!, readingMode: true)
                   else if (m.excerpt != null)
-                    Text(m.excerpt!, style: const TextStyle(height: 1.6)),
+                    HtmlContent(m.excerpt!, readingMode: true),
                   const SizedBox(height: 20),
-                  Row(
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
+                      TextButton.icon(
+                        onPressed: () => ref
+                            .read(devotionalFavoritesProvider.notifier)
+                            .toggle(favoriteKey),
+                        icon: Icon(
+                          LucideIcons.heart,
+                          size: 18,
+                          color: favorites.contains(favoriteKey)
+                              ? AppColors.red
+                              : null,
+                        ),
+                        label: Text(
+                          favorites.contains(favoriteKey)
+                              ? 'En favori'
+                              : 'Favori',
+                        ),
+                      ),
                       TextButton.icon(
                         onPressed: () => shareText(m.shareText),
                         icon: const Icon(LucideIcons.share2, size: 18),
                         label: const Text('Partager'),
                       ),
-                      const Spacer(),
                       TextButton(
                         onPressed: () => context.push(AppRoutes.meditations),
                         child: const Text('Toutes les méditations'),

@@ -126,7 +126,6 @@ class EventRow extends StatelessWidget {
                 height: 58,
                 child: CoverImage(
                   url: event.coverUrl,
-                  showWhole: false,
                   placeholderIcon: Icons.event_outlined,
                 ),
               ),

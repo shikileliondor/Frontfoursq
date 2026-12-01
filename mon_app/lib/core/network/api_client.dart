@@ -4,9 +4,22 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../../features/onboarding/presentation/providers/onboarding_providers.dart';
 import 'api_config.dart';
+import 'api_response_cache.dart';
+import 'offline_status.dart';
 
-final apiClientProvider = Provider<ApiClient>((ref) => ApiClient());
+final apiClientProvider = Provider<ApiClient>(
+  (ref) => ApiClient(
+    cache: ApiResponseCache(ref.watch(sharedPreferencesProvider)),
+    onSourceChanged: (isOffline, cachedAt) {
+      final controller = ref.read(offlineStatusProvider.notifier);
+      isOffline
+          ? controller.reportCached(cachedAt!)
+          : controller.reportOnline();
+    },
+  ),
+);
 
 enum ApiFailureKind { network, timeout, server, invalidResponse }
 
@@ -61,10 +74,17 @@ class ApiException implements Exception {
 
 /// Reponse `{success: true, data: ..., meta: ...}` de l'API.
 class ApiResponse {
-  const ApiResponse(this.data, this.meta);
+  const ApiResponse(
+    this.data,
+    this.meta, {
+    this.isFromCache = false,
+    this.cachedAt,
+  });
 
   final Object? data;
   final Object? meta;
+  final bool isFromCache;
+  final DateTime? cachedAt;
 
   List<Map<String, dynamic>> get items => switch (data) {
     final List<dynamic> list => list.whereType<Map<String, dynamic>>().toList(),
@@ -83,12 +103,18 @@ class ApiResponse {
 }
 
 class ApiClient {
-  ApiClient({http.Client? client, String? baseUrl})
-    : _client = client ?? http.Client(),
-      _baseUrl = baseUrl ?? ApiConfig.baseUrl;
+  ApiClient({
+    http.Client? client,
+    String? baseUrl,
+    this.cache,
+    this.onSourceChanged,
+  }) : _client = client ?? http.Client(),
+       _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;
   final String _baseUrl;
+  final ApiResponseCache? cache;
+  final void Function(bool isOffline, DateTime? cachedAt)? onSourceChanged;
 
   Future<ApiResponse> get(String path, {Map<String, String> query = const {}}) {
     final uri = Uri.parse(
@@ -97,6 +123,7 @@ class ApiClient {
     return _send(
       path,
       () => _client.get(uri, headers: const {'Accept': 'application/json'}),
+      cacheKey: uri.toString(),
     );
   }
 
@@ -116,14 +143,19 @@ class ApiClient {
 
   Future<ApiResponse> _send(
     String path,
-    Future<http.Response> Function() request,
-  ) async {
+    Future<http.Response> Function() request, {
+    String? cacheKey,
+  }) async {
     late final http.Response response;
     try {
       response = await request().timeout(const Duration(seconds: 20));
     } on TimeoutException {
+      final cached = _readCache(cacheKey);
+      if (cached != null) return cached;
       throw const ApiException.timeout();
     } on http.ClientException {
+      final cached = _readCache(cacheKey);
+      if (cached != null) return cached;
       throw const ApiException.network();
     }
 
@@ -138,6 +170,10 @@ class ApiClient {
     }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (response.statusCode >= 500) {
+        final cached = _readCache(cacheKey);
+        if (cached != null) return cached;
+      }
       throw ApiException(
         'HTTP ${response.statusCode} sur $path',
         kind: ApiFailureKind.server,
@@ -146,15 +182,40 @@ class ApiClient {
       );
     }
     if (!isJson) {
+      final cached = _readCache(cacheKey);
+      if (cached != null) return cached;
       throw const ApiException(
         'Réponse JSON invalide',
         kind: ApiFailureKind.invalidResponse,
       );
     }
     if (decoded is! Map<String, dynamic> || decoded['success'] != true) {
+      final cached = _readCache(cacheKey);
+      if (cached != null) return cached;
       throw ApiException('Reponse invalide sur $path');
     }
+    if (cacheKey != null) {
+      try {
+        await cache?.write(cacheKey, decoded);
+      } catch (_) {
+        // Une panne du stockage ne doit jamais masquer une reponse reseau.
+      }
+    }
+    onSourceChanged?.call(false, null);
     return ApiResponse(decoded['data'], decoded['meta']);
+  }
+
+  ApiResponse? _readCache(String? cacheKey) {
+    if (cacheKey == null) return null;
+    final cached = cache?.read(cacheKey);
+    if (cached == null) return null;
+    onSourceChanged?.call(true, cached.savedAt);
+    return ApiResponse(
+      cached.payload['data'],
+      cached.payload['meta'],
+      isFromCache: true,
+      cachedAt: cached.savedAt,
+    );
   }
 
   static Map<String, String> _fields(Object? decoded) {

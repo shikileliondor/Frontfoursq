@@ -12,6 +12,7 @@ import '../../../events/presentation/widgets/event_tiles.dart';
 import '../../../membership/presentation/membership_provider.dart';
 import '../../../news/data/news_repository.dart';
 import '../../../news/presentation/widgets/news_tiles.dart';
+import '../../data/church_repository.dart';
 import 'church_detail_page.dart';
 
 class MyChurchPage extends ConsumerWidget {
@@ -21,11 +22,28 @@ class MyChurchPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final membership = ref.watch(membershipProvider);
     if (membership.churchId != null) {
+      final churchId = membership.churchId!;
+      Future<void> refresh() async {
+        ref.invalidate(churchProvider(churchId));
+        ref.invalidate(churchNewsProvider(churchId));
+        ref.invalidate(churchEventsProvider(churchId));
+        try {
+          await Future.wait<Object?>([
+            ref.read(churchProvider(churchId).future),
+            ref.read(churchNewsProvider(churchId).future),
+            ref.read(churchEventsProvider(churchId).future),
+          ]);
+        } catch (_) {
+          // Les providers affichent leur propre erreur ou le cache hors ligne.
+        }
+      }
+
       return ChurchDetailPage(
-        id: membership.churchId!,
+        id: churchId,
         showDirectoryAction: true,
         showTopBar: false,
-        footer: _LocalChurchContent(churchId: membership.churchId!),
+        onRefresh: refresh,
+        footer: _LocalChurchContent(churchId: churchId),
       );
     }
     return Scaffold(

@@ -59,7 +59,7 @@ void main() {
   ) async {
     await pumpApplication(tester, {});
 
-    await tester.tap(find.text('Passer'));
+    await tester.tap(find.text('Commencer'));
     await tester.pumpAndSettle();
 
     final preferences = await SharedPreferences.getInstance();
@@ -85,7 +85,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Passer'));
+    await tester.tap(find.text('Commencer'));
     await tester.pumpAndSettle();
 
     expect(find.text('Choisir mon district'), findsOneWidget);

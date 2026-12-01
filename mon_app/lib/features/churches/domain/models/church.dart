@@ -1,4 +1,5 @@
 import '../../../../core/formatting/formatters.dart';
+import '../../../discover/discover.dart';
 
 class Church {
   const Church({
@@ -18,6 +19,8 @@ class Church {
     this.description,
     this.imageUrl,
     this.links = const {},
+    this.donationUrl,
+    this.leaders = const [],
   });
 
   final String id;
@@ -38,6 +41,12 @@ class Church {
 
   /// Libelle affiche (« Facebook ») vers l'adresse.
   final Map<String, String> links;
+
+  /// Lien de paiement (Wave) saisi dans l'admin, ou `null`.
+  final String? donationUrl;
+
+  /// Equipe pastorale publiee, deja triee par l'API.
+  final List<Leader> leaders;
 
   String? get locationLine => joinNonEmpty([quartier, commune]);
 

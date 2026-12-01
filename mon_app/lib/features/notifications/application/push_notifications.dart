@@ -1,3 +1,4 @@
+import '../../../core/config/app_edition.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -53,9 +54,9 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 /// Notifications push : affichage au premier plan, clics, enregistrement.
 abstract final class PushNotifications {
   static const _channel = AndroidNotificationChannel(
-    'orientemoi_alerts',
-    'Alertes Oriente Moi',
-    description: 'Notifications importantes',
+    'foursquare_ci_alerts',
+    'Alertes ${AppEdition.name}',
+    description: 'Actualités, événements et contenus de ${AppEdition.name}',
     importance: Importance.high,
   );
 

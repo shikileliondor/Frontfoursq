@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -6,6 +8,18 @@ plugins {
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Valeurs du fichier de config (--dart-define-from-file=config/revapp.json),
+// transmises par Flutter en base64 dans la propriete `dart-defines`.
+val dartDefines: Map<String, String> =
+    (project.findProperty("dart-defines") as String?)
+        ?.split(",")
+        ?.map { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }
+        ?.mapNotNull { define ->
+            define.split("=", limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] }
+        }
+        ?.toMap()
+        .orEmpty()
 
 android {
     namespace = "net.studiobeyam.foursquareci"
@@ -27,6 +41,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Nom sous l'icone : celui de l'edition, sinon l'app nationale.
+        manifestPlaceholders["appLabel"] = dartDefines["APP_NAME"] ?: "Foursquare CI"
     }
 
     buildTypes {

@@ -34,7 +34,7 @@ class Meditation {
   String get shareText => [
     title,
     ?scriptureReference,
-    if (excerpt != null) '\n$excerpt',
+    if (excerpt != null) '\n${stripMarkdownBold(excerpt!)}',
   ].join('\n');
 }
 

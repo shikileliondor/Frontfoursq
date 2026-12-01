@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/config/app_edition.dart';
+import '../../../../app/app_shell.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/formatting/formatters.dart';
@@ -28,6 +30,7 @@ class NewsDetailPage extends ConsumerWidget {
 
     if (article == null) {
       return Scaffold(
+        bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 1),
         body: Column(
           children: [
             const DetailTopBar(),
@@ -45,6 +48,7 @@ class NewsDetailPage extends ConsumerWidget {
     final content = detail.value?.content;
 
     return Scaffold(
+      bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 1),
       body: CustomScrollView(
         slivers: [
           const SliverToBoxAdapter(child: DetailTopBar()),
@@ -136,7 +140,7 @@ class NewsDetailPage extends ConsumerWidget {
 String _newsShareText(NewsArticle article) {
   final description = article.excerpt ?? article.content;
   return [
-    'Actualité Foursquare CI',
+    'Actualité ${AppEdition.name}',
     article.title,
     if (description != null && description.trim().isNotEmpty)
       description.trim(),

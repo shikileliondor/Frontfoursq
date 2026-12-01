@@ -13,12 +13,16 @@ class HomeSnapshot {
     this.dailyVerse,
     this.dailyMeditation,
     this.socialLinks = const SocialLinks(),
+    this.donationUrl,
   });
 
   /// Verset et meditation du jour : nationaux, `null` s'il n'y en a pas.
   final DailyVerse? dailyVerse;
   final Meditation? dailyMeditation;
   final SocialLinks socialLinks;
+
+  /// Lien de don externe (Wave…), `null` s'il n'y en a pas.
+  final String? donationUrl;
 
   /// Le carrousel « À la une ».
   final List<NewsArticle> headlines;

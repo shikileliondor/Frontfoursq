@@ -1,8 +1,7 @@
+import '../../../../core/config/app_edition.dart';
 import 'dart:async';
 
-import '../../../meditation/meditation_pages.dart';
 import '../../../discover/discover_pages.dart';
-import '../../../daily_verse/verse_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,7 +14,9 @@ import '../../../../core/presentation/cover_image.dart';
 import '../../../../core/presentation/refreshable_scroll_view.dart';
 import '../../../../core/presentation/skeleton.dart';
 import '../../../../core/presentation/ui.dart';
+import '../../../daily_verse/daily_verse.dart';
 import '../../../events/presentation/widgets/event_tiles.dart';
+import '../../../meditation/meditation.dart';
 import '../../../news/domain/models/news_article.dart';
 import '../../../notifications/presentation/notification_bell.dart';
 import '../../../membership/presentation/membership_provider.dart';
@@ -72,16 +73,13 @@ class HomePage extends ConsumerWidget {
                   padding: const EdgeInsets.only(top: 8, bottom: 32),
                   sliver: SliverList.list(
                     children: [
-                      if (data.dailyVerse != null)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                          child: DailyVerseCard(verse: data.dailyVerse!),
-                        ),
-                      if (data.dailyMeditation != null)
+                      if (data.dailyVerse != null ||
+                          data.dailyMeditation != null)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                          child: MeditationCard(
-                            meditation: data.dailyMeditation!,
+                          child: _DailyInspirationCard(
+                            verse: data.dailyVerse,
+                            meditation: data.dailyMeditation,
                           ),
                         ),
                       if (data.headlines.isNotEmpty) ...[
@@ -159,12 +157,166 @@ void _openArticle(BuildContext context, NewsArticle article) {
   context.push(AppRoutes.article(article.id), extra: article);
 }
 
+class _DailyInspirationCard extends StatelessWidget {
+  const _DailyInspirationCard({this.verse, this.meditation});
+
+  final DailyVerse? verse;
+  final Meditation? meditation;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(14, 10, 14, 8),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.auto_awesome_rounded,
+                  color: AppColors.goldDark,
+                  size: 19,
+                ),
+                SizedBox(width: 8),
+                Text(
+                  'Inspiration du jour',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          if (verse != null)
+            _InspirationRow(
+              icon: Icons.menu_book_rounded,
+              iconColor: AppColors.red,
+              iconBackground: AppColors.redSoft,
+              eyebrow: 'Verset',
+              title: '« ${verse!.text} »',
+              subtitle: [verse!.reference, ?verse!.bibleVersion].join(' · '),
+              actionLabel: 'Voir',
+              onTap: () => context.push(AppRoutes.verses),
+            ),
+          if (verse != null && meditation != null)
+            const Divider(height: 1, indent: 58, endIndent: 14),
+          if (meditation != null)
+            _InspirationRow(
+              icon: Icons.wb_sunny_outlined,
+              iconColor: AppColors.goldDark,
+              iconBackground: AppColors.goldSoft,
+              eyebrow: 'Méditation',
+              title: meditation!.title,
+              subtitle: meditation!.byline,
+              actionLabel: 'Lire',
+              onTap: () => context.push(AppRoutes.meditation(meditation!.id)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InspirationRow extends StatelessWidget {
+  const _InspirationRow({
+    required this.icon,
+    required this.iconColor,
+    required this.iconBackground,
+    required this.eyebrow,
+    required this.title,
+    required this.actionLabel,
+    required this.onTap,
+    this.subtitle,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final Color iconBackground;
+  final String eyebrow;
+  final String title;
+  final String? subtitle;
+  final String actionLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+        child: Row(
+          children: [
+            SoftIcon(
+              icon,
+              color: iconColor,
+              background: iconBackground,
+              size: 36,
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    eyebrow,
+                    style: TextStyle(
+                      color: iconColor,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                    ),
+                  ),
+                  if (subtitle != null && subtitle!.isNotEmpty) ...[
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              actionLabel,
+              style: TextStyle(
+                color: iconColor,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: iconColor, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Header extends ConsumerWidget {
   const _Header();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final membership = ref.watch(membershipProvider);
+    // Edition pilote : une fois rattache, il n'y a pas d'autre eglise.
+    final canChangeChurch =
+        ref.watch(lockedChurchProvider) == null || membership.churchId == null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       child: Row(
@@ -186,7 +338,7 @@ class _Header extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Foursquare CI',
+                  AppEdition.name,
                   style: TextStyle(
                     fontSize: 14,
                     color: AppColors.muted,
@@ -195,8 +347,10 @@ class _Header extends ConsumerWidget {
                 ),
                 const SizedBox(height: 2),
                 InkWell(
-                  onTap: () =>
-                      ref.read(membershipProvider.notifier).restartSetup(),
+                  onTap: canChangeChurch
+                      ? () =>
+                            ref.read(membershipProvider.notifier).restartSetup()
+                      : null,
                   child: Row(
                     children: [
                       const Icon(AppIcons.location, size: 16),
@@ -212,15 +366,19 @@ class _Header extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      const Icon(AppIcons.chevronRight, size: 18),
+                      if (canChangeChurch)
+                        const Icon(AppIcons.chevronRight, size: 18),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          const NotificationBell(),
+          const NotificationBell(compact: true),
           IconButton(
+            constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+            padding: EdgeInsets.zero,
+            iconSize: 20,
             onPressed: () => context.push(AppRoutes.settings),
             icon: const Icon(AppIcons.settings),
             tooltip: 'Paramètres',
@@ -263,7 +421,7 @@ class _HeadlineCarousel extends StatefulWidget {
 }
 
 class _HeadlineCarouselState extends State<_HeadlineCarousel> {
-  final _controller = PageController(viewportFraction: 0.88);
+  final _controller = PageController(viewportFraction: 0.84);
   Timer? _autoScrollTimer;
   int _page = 0;
 
@@ -308,9 +466,9 @@ class _HeadlineCarouselState extends State<_HeadlineCarousel> {
     final articles = widget.articles;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cardWidth = constraints.maxWidth * 0.88 - 12;
-        final imageHeight = cardWidth * 0.72;
-        const textHeight = 112.0;
+        final cardWidth = constraints.maxWidth * 0.84 - 12;
+        final imageHeight = cardWidth * 0.56;
+        const textHeight = 94.0;
 
         return Column(
           children: [
@@ -333,27 +491,30 @@ class _HeadlineCarouselState extends State<_HeadlineCarousel> {
                           SizedBox(
                             height: imageHeight,
                             width: double.infinity,
-                            child: CoverImage(url: article.coverUrl),
+                            child: CoverImage(
+                              url: article.coverUrl,
+                              showWhole: true,
+                            ),
                           ),
                           Expanded(
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(
-                                18,
                                 14,
-                                18,
+                                10,
                                 14,
+                                10,
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   ScopePill(article.scope),
-                                  const SizedBox(height: 8),
+                                  const SizedBox(height: 6),
                                   Text(
                                     article.title,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 16.5,
+                                      fontSize: 15.5,
                                       fontWeight: FontWeight.w800,
                                       height: 1.3,
                                       letterSpacing: -0.2,

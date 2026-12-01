@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../features/notifications/data/notification_feed.dart';
 import '../features/privacy/presentation/consent_sheets.dart';
+import 'routes.dart';
 import 'theme/app_colors.dart';
 
 /// Les quatre onglets. Chacun garde sa position quand on passe a un autre.
@@ -105,35 +106,71 @@ class _AppShellState extends ConsumerState<AppShell> {
                 : navigationShell,
             bottomNavigationBar: useRail
                 ? null
-                : DecoratedBox(
-                    decoration: const BoxDecoration(
-                      border: Border(top: BorderSide(color: AppColors.border)),
-                    ),
-                    child: NavigationBar(
-                      selectedIndex: index,
-                      onDestinationSelected: selectBranch,
-                      destinations: const [
-                        NavigationDestination(
-                          icon: Icon(LucideIcons.house),
-                          label: 'Accueil',
-                        ),
-                        NavigationDestination(
-                          icon: Icon(LucideIcons.newspaper),
-                          label: 'Actualités',
-                        ),
-                        NavigationDestination(
-                          icon: Icon(LucideIcons.calendarDays),
-                          label: 'Événements',
-                        ),
-                        NavigationDestination(
-                          icon: Icon(LucideIcons.church),
-                          label: 'Mon église',
-                        ),
-                      ],
-                    ),
+                : AppBottomNavigationBar(
+                    currentIndex: index,
+                    onDestinationSelected: selectBranch,
                   ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Barre d'onglets partagée par le shell et les pages de détail.
+class AppBottomNavigationBar extends StatelessWidget {
+  const AppBottomNavigationBar({
+    required this.currentIndex,
+    this.onDestinationSelected,
+    super.key,
+  });
+
+  final int currentIndex;
+  final ValueChanged<int>? onDestinationSelected;
+
+  void _openDestination(BuildContext context, int index) {
+    if (onDestinationSelected != null) {
+      onDestinationSelected!(index);
+      return;
+    }
+
+    context.go(
+      switch (index) {
+        0 => AppRoutes.home,
+        1 => AppRoutes.news,
+        2 => AppRoutes.events,
+        _ => AppRoutes.churches,
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: NavigationBar(
+        selectedIndex: currentIndex,
+        onDestinationSelected: (index) => _openDestination(context, index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(LucideIcons.house),
+            label: 'Accueil',
+          ),
+          NavigationDestination(
+            icon: Icon(LucideIcons.newspaper),
+            label: 'Actualités',
+          ),
+          NavigationDestination(
+            icon: Icon(LucideIcons.calendarDays),
+            label: 'Événements',
+          ),
+          NavigationDestination(
+            icon: Icon(LucideIcons.church),
+            label: 'Mon église',
+          ),
+        ],
       ),
     );
   }

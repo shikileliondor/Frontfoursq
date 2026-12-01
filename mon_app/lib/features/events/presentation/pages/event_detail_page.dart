@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/config/app_edition.dart';
+import '../../../../app/app_shell.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/formatting/formatters.dart';
@@ -25,6 +27,7 @@ class EventDetailPage extends ConsumerWidget {
 
     if (event == null) {
       return Scaffold(
+        bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 2),
         body: Column(
           children: [
             const DetailTopBar(),
@@ -90,6 +93,7 @@ class EventDetailPage extends ConsumerWidget {
     ];
 
     return Scaffold(
+      bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 2),
       body: CustomScrollView(
         slivers: [
           const SliverToBoxAdapter(child: DetailTopBar()),
@@ -188,7 +192,7 @@ class EventDetailPage extends ConsumerWidget {
 
 String _eventShareText(Event event) {
   return [
-    'Événement Foursquare CI',
+    'Événement ${AppEdition.name}',
     event.title,
     event.when,
     if (event.place != null) event.place!,

@@ -56,10 +56,16 @@ HomeSnapshot homeSnapshotFromJson(Map<String, dynamic>? data) {
     dailyVerse: dailyVerseFromJson(readMap(data, 'daily_verse')),
     dailyMeditation: meditationFromJson(readMap(data, 'daily_meditation')),
     socialLinks: socialLinksFromJson(readMap(data, 'social_links')),
+    donationUrl: readString(data, ['donation_url']),
   );
 }
 
 /// Liens des reseaux nationaux, lus dans `/home`.
+/// Lien « Faire un don » lu dans `/home` ; `null` : aucun bouton.
+final donationUrlProvider = Provider<String?>(
+  (ref) => ref.watch(homeProvider).value?.donationUrl,
+);
+
 final socialLinksProvider = Provider<SocialLinks>(
   (ref) => ref.watch(homeProvider).value?.socialLinks ?? const SocialLinks(),
 );

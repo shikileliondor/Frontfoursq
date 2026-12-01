@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
+import '../../discover/discover.dart';
 import '../domain/models/church.dart';
 
 final churchRepositoryProvider = Provider<ChurchRepository>(
@@ -88,6 +89,8 @@ Church churchFromJson(Map<String, dynamic> json) {
       ])
         label: ?link(key),
     },
+    donationUrl: readString(json, ['donation_url']),
+    leaders: readList(json, 'leaders').map(leaderFromJson).nonNulls.toList(),
   );
 }
 

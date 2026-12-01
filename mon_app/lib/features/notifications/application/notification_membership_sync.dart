@@ -12,14 +12,19 @@ Future<void> syncNotificationMembership(String? churchId) async {
           defaultTargetPlatform != TargetPlatform.iOS)) {
     return;
   }
-  final service = NotificationRegistrationService(
-    messaging: FirebasePushMessagingClient(),
-    devices: DeviceRegistrationApiClient(),
-    platform: defaultTargetPlatform == TargetPlatform.android
-        ? 'android'
-        : 'ios',
-    churchId: churchId,
-  );
-  await service.start();
-  unawaited(service.dispose());
+  try {
+    final service = NotificationRegistrationService(
+      messaging: FirebasePushMessagingClient(),
+      devices: DeviceRegistrationApiClient(),
+      platform: defaultTargetPlatform == TargetPlatform.android
+          ? 'android'
+          : 'ios',
+      churchId: churchId,
+    );
+    await service.start();
+    unawaited(service.dispose());
+  } catch (error) {
+    // Les services natifs ne doivent jamais bloquer le changement d'eglise.
+    debugPrint('[Push] Rattachement non synchronise : $error');
+  }
 }

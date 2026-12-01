@@ -272,6 +272,17 @@ class LeaderRow extends StatelessWidget {
                     leader.position!,
                     style: const TextStyle(color: AppColors.muted),
                   ),
+                if (leader.description != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    leader.description!,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      color: AppColors.body,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

@@ -1,6 +1,6 @@
 {
-    "name": "mon_app",
-    "short_name": "mon_app",
+    "name": "Foursquare Côte d'Ivoire",
+    "short_name": "Foursquare CI",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",

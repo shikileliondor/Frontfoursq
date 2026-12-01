@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import '../../../core/config/app_edition.dart';
 import '../../discover/discover_pages.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import '../../../core/constants/app_icons.dart';
+import '../../../app/app_shell.dart';
 import '../../../app/routes.dart';
+import '../../../core/constants/app_icons.dart';
+import '../../../core/presentation/external_actions.dart';
+import '../../home/data/home_repository.dart';
 import '../../membership/presentation/membership_provider.dart';
 import '../../privacy/data/privacy_repository.dart';
 import '../../privacy/presentation/consent_sheets.dart';
@@ -21,8 +26,10 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final membership = ref.watch(membershipProvider);
     final package = ref.watch(_packageInfoProvider);
+    final donationUrl = ref.watch(donationUrlProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Paramètres')),
+      bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 0),
       body: ListView(
         children: [
           ListTile(
@@ -37,7 +44,12 @@ class SettingsPage extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(AppIcons.change),
-            title: const Text("Changer d'église"),
+            // Edition pilote : une seule eglise, a confirmer ou a retirer.
+            title: Text(
+              ref.watch(lockedChurchProvider) == null
+                  ? "Changer d'église"
+                  : 'Gérer mon rattachement',
+            ),
             onTap: () => ref.read(membershipProvider.notifier).restartSetup(),
           ),
           SwitchListTile(
@@ -53,6 +65,15 @@ class SettingsPage extends ConsumerWidget {
             subtitle: const Text('Accès, correction, suppression…'),
             onTap: () => context.push(AppRoutes.dataRequest),
           ),
+          if (donationUrl != null)
+            ListTile(
+              leading: const Icon(LucideIcons.handHeart),
+              title: const Text('Faire un don'),
+              subtitle: const Text("Soutenir l'œuvre"),
+              // Toujours hors de l'app : Wave ou le navigateur.
+              onTap: () =>
+                  openExternal(context, () => ExternalActions.web(donationUrl)),
+            ),
           const Divider(),
           const ListTile(
             leading: Icon(AppIcons.privacy),
@@ -63,10 +84,11 @@ class SettingsPage extends ConsumerWidget {
             leading: const Icon(AppIcons.info),
             title: const Text('À propos'),
             subtitle: package.when(
-              data: (info) =>
-                  Text('Foursquare CI · ${info.version}+${info.buildNumber}'),
-              loading: () => const Text('Foursquare CI'),
-              error: (_, _) => const Text('Foursquare CI'),
+              data: (info) => Text(
+                '${AppEdition.name} · ${info.version}+${info.buildNumber}',
+              ),
+              loading: () => const Text(AppEdition.name),
+              error: (_, _) => const Text(AppEdition.name),
             ),
           ),
           const Padding(padding: EdgeInsets.all(20), child: FollowUsBlock()),

@@ -103,7 +103,6 @@ class NewsRow extends StatelessWidget {
                 dimension: 64,
                 child: CoverImage(
                   url: article.coverUrl,
-                  showWhole: false,
                   placeholderIcon: AppIcons.news,
                 ),
               ),
