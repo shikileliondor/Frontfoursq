@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/app_shell.dart';
 import '../../app/routes.dart';
 import '../../core/formatting/formatters.dart';
 import '../../core/network/api_client.dart';
@@ -91,6 +92,7 @@ class _PollsPageState extends ConsumerState<PollsPage> {
     final provider = pollsProvider(_state);
     final churchId = ref.watch(membershipProvider.select((profile) => profile.churchId));
     return Scaffold(
+      bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 3),
       body: Column(
         children: [
           const DetailTopBar(title: 'Sondages'),
@@ -148,6 +150,7 @@ class PollDetailPage extends ConsumerWidget {
     final provider = pollProvider(id);
     final churchId = ref.watch(membershipProvider.select((profile) => profile.churchId));
     return Scaffold(
+      bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 3),
       body: Column(
         children: [
           const DetailTopBar(title: 'Sondage'),

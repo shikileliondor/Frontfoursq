@@ -1,4 +1,5 @@
 import java.util.Base64
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -20,6 +21,14 @@ val dartDefines: Map<String, String> =
         }
         ?.toMap()
         .orEmpty()
+
+// Cle d'upload Play Store, decrite dans android/key.properties (hors git).
+// Sans ce fichier, la release est signee avec la cle debug : elle tourne
+// sur un telephone, mais le Play Store la refusera.
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use { load(it) }
+}
 
 android {
     namespace = "net.studiobeyam.foursquareci"
@@ -45,11 +54,23 @@ android {
         manifestPlaceholders["appLabel"] = dartDefines["APP_NAME"] ?: "Foursquare CI"
     }
 
+    signingConfigs {
+        create("release") {
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+            storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+            storePassword = keystoreProperties.getProperty("storePassword")
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn("android/key.properties absent : release signee avec la cle debug.")
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

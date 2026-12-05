@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../app/app_shell.dart';
 import '../../app/routes.dart';
+import '../../app/theme/app_colors.dart';
+import '../../core/constants/app_icons.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/json.dart';
 import '../../core/network/paged.dart';
 import '../../core/presentation/cover_image.dart';
 import '../../core/presentation/external_actions.dart';
+import '../../core/presentation/refreshable_scroll_view.dart';
 import '../../core/presentation/ui.dart';
 import '../events/data/event_repository.dart';
 import '../events/domain/models/event.dart';
@@ -95,6 +100,7 @@ class Course {
 
   /// Le programme est un texte libre ; une ligne par enseignement.
   static List<(String?, String?)> _program(Object? raw) {
+    if (raw is String && raw.contains('\t')) return _programTable(raw);
     if (raw is String && raw.trim().isNotEmpty) {
       return [
         for (final line in plainText(raw).split('\n'))
@@ -109,6 +115,33 @@ class Course {
         else if (item is Map<String, dynamic>)
           (readString(item, ['title', 'label', 'name']), readText(item, ['description', 'content', 'text'])),
     ].where((item) => item.$1 != null || item.$2 != null).toList();
+  }
+
+  /// Programme colle depuis un tableur : colonnes separees par des
+  /// tabulations, souvent sous une ligne d'en-tete (« Séance | Enseignement »).
+  /// La ligne « 01 | Introduction » devient (« Séance 01 », « Introduction »).
+  static List<(String?, String?)> _programTable(String raw) {
+    final rows = [
+      for (final line in raw.split('\n'))
+        [
+          for (final cell in line.split('\t'))
+            if (plainText(cell) case final text when text.isNotEmpty) text,
+        ],
+    ].where((row) => row.isNotEmpty).toList();
+    // En-tete : une premiere ligne sans numero, suivie d'une ligne numerotee.
+    final digit = RegExp(r'\d');
+    final header = rows.length > 1 &&
+            !rows[0].first.contains(digit) &&
+            rows[1].first.contains(digit)
+        ? rows.removeAt(0)
+        : null;
+    return [
+      for (final row in rows)
+        if (row.length == 1)
+          (null, row.first)
+        else
+          (header == null ? row.first : '${header.first} ${row.first}', row.skip(1).join(' · ')),
+    ];
   }
 }
 
@@ -133,6 +166,7 @@ class _CoursesPageState extends ConsumerState<CoursesPage> {
   Widget build(BuildContext context) {
     final churchId = ref.watch(membershipProvider.select((profile) => profile.churchId));
     return Scaffold(
+      bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 3),
       body: Column(
         children: [
           const DetailTopBar(title: 'Formation biblique'),
@@ -237,89 +271,122 @@ class CourseDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = _courseProvider(id);
     return Scaffold(
-      body: Column(
-        children: [
-          const DetailTopBar(title: 'Formation biblique'),
-          Expanded(
-            child: ref.watch(provider).when(
-              loading: () => const LoadingState(),
-              error: (error, _) => ErrorState(error: error, onRetry: () => ref.invalidate(provider)),
-              data: (course) => ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-                children: [
-                  if (course.coverUrl != null) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: AspectRatio(aspectRatio: 16 / 9, child: CoverImage(url: course.coverUrl)),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  if (course.categoryName case final category?) Text(category),
-                  Text(course.title, style: Theme.of(context).textTheme.headlineSmall),
-                  if (course.description case final description?)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(description),
-                    ),
-                  if (course.trainer case final trainer?) Text('Formateur · $trainer'),
-                  if (course.level case final level?) Text('Niveau · $level'),
-                  if (course.duration case final duration?) Text('Durée · $duration'),
-                  if (course.objectives case final objectives?)
-                    _TextSection(title: 'Objectifs', text: objectives),
-                  if (course.requirements case final requirements?)
-                    _TextSection(title: 'Conditions de participation', text: requirements),
-                  const SizedBox(height: 16),
-                  AppCard(
-                    child: ExpansionTile(
-                      title: const Text('Programme'),
-                      children: [
-                        if (course.program.isEmpty) const ListTile(title: Text('Aucun programme publié')),
-                        for (final (title, description) in course.program)
-                          ListTile(
-                            title: Text(title ?? description!),
-                            subtitle: title == null || description == null ? null : Text(description),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  AppCard(
-                    child: ExpansionTile(
-                      title: const Text('Supports de cours'),
-                      children: [
-                        if (course.documents.isEmpty) const ListTile(title: Text('Aucun support publié')),
-                        for (final document in course.documents)
-                          ListTile(
-                            leading: const Icon(Icons.picture_as_pdf_outlined),
-                            title: Text(document.title),
-                            subtitle: document.fileSize == null
-                                ? null
-                                : Text('PDF · ${formatFileSize(document.fileSize!)}'),
-                            trailing: const Icon(Icons.open_in_new),
-                            onTap: () => openExternal(context, () => ExternalActions.web(document.url)),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const SectionHeader('Sessions'),
-                  AppCard(
-                    child: Column(
-                      children: withDividers([
-                        if (course.sessions.isEmpty) const ListTile(title: Text('Aucune session publiée')),
-                        for (final event in course.sessions)
-                          ListTile(
-                            leading: DateBadge(event.startAt, size: 44),
-                            title: Text(event.title),
-                            subtitle: event.startAt == null ? null : Text(event.when),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => context.push(AppRoutes.event(event.id)),
-                          ),
-                      ]),
-                    ),
-                  ),
-                ],
+      bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 3),
+      body: RefreshableScrollView(
+        onRefresh: () => ref.refresh(provider.future),
+        slivers: [
+          const SliverToBoxAdapter(child: DetailTopBar(title: 'Formation biblique')),
+          ...ref.watch(provider).when(
+            loading: () => const [
+              SliverFillRemaining(hasScrollBody: false, child: LoadingState()),
+            ],
+            error: (error, _) => [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorState(error: error, onRetry: () => ref.invalidate(provider)),
               ),
+            ],
+            data: (course) => [_CourseDetail(course: course)],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Le contenu de la fiche, dans la typographie des fiches actualite et
+/// evenement.
+class _CourseDetail extends StatelessWidget {
+  const _CourseDetail({required this.course});
+
+  final Course course;
+
+  @override
+  Widget build(BuildContext context) {
+    final infos = [
+      if (course.trainer case final trainer?)
+        InfoRow(icon: AppIcons.person, label: 'Formateur', value: trainer),
+      if (course.level case final level?)
+        InfoRow(icon: LucideIcons.graduationCap, label: 'Niveau', value: level),
+      if (course.duration case final duration?)
+        InfoRow(icon: AppIcons.clock, label: 'Durée', value: duration),
+    ];
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 48),
+      sliver: SliverList.list(
+        children: [
+          if (course.coverUrl != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.xl),
+              child: AspectRatio(aspectRatio: 16 / 9, child: CoverImage(url: course.coverUrl)),
+            ),
+            const SizedBox(height: 20),
+          ],
+          if (course.categoryName case final category?) ...[
+            Align(alignment: Alignment.centerLeft, child: Pill(label: category)),
+            const SizedBox(height: 14),
+          ],
+          Text(course.title, style: _titleStyle),
+          if (course.description case final description?) ...[
+            const SizedBox(height: 14),
+            Text(description, style: _bodyStyle),
+          ],
+          if (infos.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            AppCard(child: Column(children: withDividers(infos, indent: 70))),
+          ],
+          if (course.objectives case final objectives?)
+            _TextSection(title: 'Objectifs', text: objectives),
+          if (course.requirements case final requirements?)
+            _TextSection(title: 'Conditions de participation', text: requirements),
+          const SizedBox(height: 28),
+          AppCard(
+            child: ExpansionTile(
+              title: const Text('Programme', style: _cardTitleStyle),
+              children: [
+                if (course.program.isEmpty) const ListTile(title: Text('Aucun programme publié')),
+                for (final (title, description) in course.program)
+                  ListTile(
+                    title: Text(title ?? description!),
+                    subtitle: title == null || description == null ? null : Text(description),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            child: ExpansionTile(
+              title: const Text('Supports de cours', style: _cardTitleStyle),
+              children: [
+                if (course.documents.isEmpty) const ListTile(title: Text('Aucun support publié')),
+                for (final document in course.documents)
+                  ListTile(
+                    leading: const Icon(Icons.picture_as_pdf_outlined),
+                    title: Text(document.title),
+                    subtitle: document.fileSize == null
+                        ? null
+                        : Text('PDF · ${formatFileSize(document.fileSize!)}'),
+                    trailing: const Icon(Icons.open_in_new),
+                    onTap: () => openExternal(context, () => ExternalActions.web(document.url)),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          const SectionHeader('Sessions'),
+          AppCard(
+            child: Column(
+              children: withDividers([
+                if (course.sessions.isEmpty) const ListTile(title: Text('Aucune session publiée')),
+                for (final event in course.sessions)
+                  ListTile(
+                    leading: DateBadge(event.startAt, size: 44),
+                    title: Text(event.title),
+                    subtitle: event.startAt == null ? null : Text(event.when),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.event(event.id)),
+                  ),
+              ]),
             ),
           ),
         ],
@@ -327,6 +394,19 @@ class CourseDetailPage extends ConsumerWidget {
     );
   }
 }
+
+/// Titre de fiche, comme les actualites et les evenements.
+const _titleStyle = TextStyle(
+  fontSize: 26,
+  fontWeight: FontWeight.w800,
+  letterSpacing: -0.6,
+  height: 1.2,
+);
+
+/// Texte courant des fiches.
+const _bodyStyle = TextStyle(fontSize: 15.5, color: AppColors.body, height: 1.65);
+
+const _cardTitleStyle = TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700);
 
 class _TextSection extends StatelessWidget {
   const _TextSection({required this.title, required this.text});
@@ -336,13 +416,12 @@ class _TextSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 16),
+    padding: const EdgeInsets.only(top: 28),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        Text(text),
+        SectionHeader(title),
+        Text(text, style: _bodyStyle),
       ],
     ),
   );

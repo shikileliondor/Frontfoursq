@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foursquare_civ/app/router.dart';
 import 'package:foursquare_civ/core/network/api_client.dart';
+import 'package:foursquare_civ/features/courses/course_pages.dart';
 import 'package:foursquare_civ/features/events/data/event_repository.dart';
 import 'package:foursquare_civ/features/events/presentation/pages/event_detail_page.dart';
 import 'package:foursquare_civ/features/onboarding/presentation/providers/onboarding_providers.dart';
@@ -134,6 +135,55 @@ void main() {
     expect(find.byType(EventDetailPage), findsOneWidget);
     expect(find.text('Fiche de la session'), findsOneWidget);
     expect(paths, contains('/api/v1/events/event-uuid'));
+  });
+
+  test('a programme pasted from a spreadsheet drops its header row', () {
+    // Programme reel de l'API : colonnes separees par des tabulations.
+    final course = Course.fromJson({
+      'id': 'course-uuid',
+      'programme': 'Séance\tEnseignement\n'
+          '01\tIntroduction générale à la Bible\n'
+          '02\tSurvol de l\'Ancien Testament\n'
+          '08\tÉvaluation des connaissances',
+    });
+    expect(course.program, [
+      ('Séance 01', 'Introduction générale à la Bible'),
+      ('Séance 02', "Survol de l'Ancien Testament"),
+      ('Séance 08', 'Évaluation des connaissances'),
+    ]);
+    // Sans en-tete, chaque ligne reste un enseignement.
+    expect(Course.fromJson({'programme': '1\tPrière\n2\tLouange'}).program, [
+      ('1', 'Prière'),
+      ('2', 'Louange'),
+    ]);
+  });
+
+  for (final route in ['/polls', '/polls/poll-uuid', '/courses', '/courses/course-uuid']) {
+    testWidgets('$route keeps the tab bar on « Mon église »', (tester) async {
+      final api = _api((request) => switch (request.url.path) {
+        '/api/v1/courses/course-uuid' => _ok({'id': 'course-uuid', 'title': 'Cours'}),
+        '/api/v1/polls/poll-uuid' => _ok({'id': 'poll-uuid', 'title': 'Sondage'}),
+        _ => _ok([]),
+      });
+      await _pump(tester, api, route);
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, 3);
+    });
+  }
+
+  testWidgets('pulling down the course detail fetches it again', (tester) async {
+    var calls = 0;
+    final api = _api((request) {
+      if (request.url.path != '/api/v1/courses/course-uuid') return _ok({});
+      calls++;
+      return _ok({'id': 'course-uuid', 'title': 'Cours biblique $calls'});
+    });
+    await _pump(tester, api, '/courses/course-uuid');
+    expect(find.text('Cours biblique 1'), findsOneWidget);
+    await tester.fling(find.text('Cours biblique 1'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+    expect(find.text('Cours biblique 2'), findsOneWidget);
   });
 
   testWidgets('required boolean accepts Non and sends JSON false', (tester) async {

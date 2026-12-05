@@ -134,22 +134,27 @@ arrondies à ombre douce, titres courts, beaucoup d'air.
 
 ## État actuel et chantiers ouverts
 
-1. **Rien n'est commité** : refonte, changement d'identifiant Android et nettoyage des assets
-   sont dans l'arbre de travail.
-2. **Tests cassés** : ils importent `package:mon_app/...` alors que le package Dart s'appelle
-   `FoursquareCiv`, et plusieurs testaient l'ancienne architecture (supprimés). À réécrire.
-3. **Tap sur une notification push** : `_onNotificationTap` dans `main.dart` ne fait que des
-   `debugPrint`. Il faut naviguer vers `/article/{news_id}` ou `/event/{event_id}`.
-4. **`church_id` jamais envoyé** à `POST /devices` : le ciblage par église/district/zone ne
-   fonctionne pas tant qu'il n'y a pas de choix d'église dans l'app.
-5. **Signature release** : `build.gradle.kts` signe la release avec la clé debug. Créer une clé
-   d'upload avant le Play Store.
-6. **Doublon** : `features/devices/data/device_repository.dart` et
-   `features/notifications/data/device_registration_api_client.dart` font le même travail.
+1. **Signature release** : la release est signée avec la clé d'upload décrite dans
+   `android/key.properties` (ignoré par git ; le `.jks` est dans `C:\Users\morel\keystores\`).
+   Sans ce fichier, Gradle retombe sur la clé debug et le Play Store refusera le bundle.
+   Perdre la clé ou son mot de passe oblige à demander une réinitialisation de la clé d'upload
+   à Google : les sauvegarder ensemble.
+2. **Firebase Analytics coupé** : le SDK est inclus mais désactivé
+   (`firebase_analytics_collection_deactivated` dans `AndroidManifest.xml`,
+   `FIREBASE_ANALYTICS_COLLECTION_DEACTIVATED` dans `ios/Runner/Info.plist`), car la politique
+   de confidentialité ne cite Google que pour les notifications. Pour l'activer : mettre à jour la
+   politique (nouvelle `privacyPolicyVersion`) et la fiche « Sécurité des données » du Play
+   Store, activer Google Analytics dans le projet Firebase `foursquaremobileapi`, puis retirer
+   ces deux clés. L'identifiant publicitaire reste coupé (pas de publicité).
+3. **iOS** : identifiant `com.example.monApp`, projet Firebase `foursquare-16e29`. Non publiable
+   en l'état ; seul Android part sur le store.
 
 ## Côté serveur (hors de ce repo)
 
 - `APP_DEBUG=true` en production : à passer à `false` (fuite de secrets sur erreur 500).
+  Une 404 ne montre pas de trace (vérifié le 2026-12-05) ; la 500 reste à contrôler dans `.env`.
+- Formations : `GET /courses/{id}` renvoie `documents: []` alors qu'un PDF est publié dans
+  l'admin (vérifié le 2026-12-05, sans cache). L'app affiche les documents dès qu'ils arrivent.
 - Le serveur doit utiliser la clé de compte de service du projet Firebase `foursquaremobileapi`,
   sinon les push vers les nouveaux appareils échouent.
 - `APP_URL` contient `www.` alors que l'app appelle `api.studiobeyam.net` sans `www`.
