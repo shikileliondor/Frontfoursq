@@ -41,6 +41,16 @@ class _EventsPageState extends ConsumerState<EventsPage> {
           ),
           SliverToBoxAdapter(
             child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.annualCalendar),
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: const Text('Calendrier annuel'),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: _Segmented(
                 labels: const ['À venir', 'Passés'],

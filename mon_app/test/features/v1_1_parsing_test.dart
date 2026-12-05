@@ -149,4 +149,50 @@ void main() {
     expect(meditation.type, 'DAILY_MEDITATION');
     expect(meditation.meditationId, 'd1');
   });
+
+  test('home : bannières et église suggérée', () {
+    final home = homeSnapshotFromJson({
+      'banners': [
+        {
+          'id': 'b1',
+          'title': 'Convention',
+          'button_text': 'Voir',
+          'link_type': 'EVENT',
+          'event_id': 'e1',
+          'media': _image,
+        },
+        {'id': 'b2', 'title': 'Site', 'link_type': 'EXTERNAL', 'external_url': 'https://site.test'},
+        {'id': 'b3', 'title': 'Info', 'link_type': 'NONE'},
+        {'id': 'b4'},
+      ],
+      'launch_church': {
+        'id': 'c1',
+        'name': 'Église Centrale',
+        'district_id': 'd1',
+        'district': {'id': 'd1', 'name': 'Abidjan Nord'},
+      },
+    });
+    expect(home.banners.map((banner) => banner.id), ['b1', 'b2', 'b3']);
+    expect(home.banners[0].route, '/event/e1');
+    expect(home.banners[0].imageUrl, _image['url']);
+    expect(home.banners[1].route, isNull);
+    expect(home.banners[1].external, 'https://site.test');
+    expect(home.banners[2].isTappable, isFalse);
+    expect(home.launchChurch?.name, 'Église Centrale');
+    expect(home.launchChurch?.districtName, 'Abidjan Nord');
+    expect(homeSnapshotFromJson({'launch_church': null}).launchChurch, isNull);
+  });
+
+  test('notification de sondage et expiration', () {
+    final poll = notificationFromJson({
+      'id': 'n3',
+      'title': 'Sondage',
+      'type': 'POLL',
+      'poll_id': 'p1',
+      'expires_at': '2026-01-01T00:00:00Z',
+    });
+    expect(poll.pollId, 'p1');
+    expect(poll.isExpiredAt(DateTime.utc(2026, 1, 2)), isTrue);
+    expect(poll.isExpiredAt(DateTime.utc(2025, 12, 31)), isFalse);
+  });
 }

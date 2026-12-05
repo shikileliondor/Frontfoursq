@@ -37,6 +37,14 @@ void main() {
       expect(routeForNotification({'type': 'GENERAL'}), isNull);
       expect(routeForNotification({'type': 'news'}), isNull);
     });
+
+    test('sondage : ouvre le sondage, ou la liste sans identifiant', () {
+      expect(
+        routeForNotification({'type': 'POLL', 'poll_id': 'p1'}),
+        '/polls/p1',
+      );
+      expect(routeForNotification({'type': 'poll'}), '/polls');
+    });
   });
 
   test("POST /devices envoie l'église et la préférence", () async {

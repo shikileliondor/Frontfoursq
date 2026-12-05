@@ -7,6 +7,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/presentation/ui.dart';
 import '../data/privacy_repository.dart';
+import 'legal_links.dart';
 
 /// Mention legale sous le choix de l'eglise (LEGAL_PUBLIC_APP.md, section 5).
 /// `true` : confirmer, `false` : continuer sans choisir, `null` : fermee.
@@ -23,9 +24,10 @@ Future<bool?> showChurchConsentSheet(BuildContext context, String churchName) {
           'activité religieuse. En sélectionnant « Confirmer », vous consentez '
           "spécifiquement à l'enregistrement de ce choix et à son association "
           'avec votre appareil. Vous pourrez le modifier ou le supprimer à tout '
-          'moment.',
+          'moment. Consultez la Politique de confidentialité.',
       confirmLabel: 'Confirmer mon choix',
       declineLabel: 'Continuer sans choisir',
+      showPolicyLink: true,
     ),
   );
 }
@@ -74,6 +76,7 @@ class _ConsentSheet extends StatelessWidget {
     required this.message,
     required this.confirmLabel,
     required this.declineLabel,
+    this.showPolicyLink = false,
   });
 
   final IconData icon;
@@ -81,6 +84,7 @@ class _ConsentSheet extends StatelessWidget {
   final String message;
   final String confirmLabel;
   final String declineLabel;
+  final bool showPolicyLink;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +111,7 @@ class _ConsentSheet extends StatelessWidget {
                 height: 1.5,
               ),
             ),
+            if (showPolicyLink) const PrivacyPolicyLink(),
             const SizedBox(height: 20),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),

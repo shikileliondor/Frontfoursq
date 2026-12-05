@@ -5,13 +5,15 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/app_version.dart';
 import '../../../core/network/api_client.dart';
 import '../../notifications/application/notification_registration_service.dart';
 import '../../notifications/data/device_registration_api_client.dart';
 import '../../onboarding/presentation/providers/onboarding_providers.dart';
 
-/// Version de la politique de confidentialite publiee.
-const privacyPolicyVersion = '2026-11-26';
+/// Version de la politique de confidentialite publiee : la date « Version en
+/// vigueur » affichee en tete de `/privacy`. A changer avec le texte.
+const privacyPolicyVersion = '2026-11-27';
 
 enum ConsentPurpose {
   churchPersonalization('CHURCH_PERSONALIZATION'),
@@ -129,7 +131,7 @@ class PrivacyRepository {
         platform: _platform,
         churchId: _ref.read(sharedPreferencesProvider).getString(_churchKey),
         notificationsEnabled: _ref.read(pushConsentProvider) ?? false,
-        appVersion: '1.0.0',
+        appVersion: await currentAppVersion(),
       ),
     );
   }

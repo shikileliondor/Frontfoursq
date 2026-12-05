@@ -1,5 +1,6 @@
 import '../../../../core/domain/scope.dart';
 import '../../../../core/formatting/formatters.dart';
+import 'event_registration.dart';
 
 enum EventTiming { upcoming, ongoing, past }
 
@@ -21,6 +22,7 @@ class Event {
     this.contactPhone,
     this.whatsapp,
     this.coverUrl,
+    this.registration = const EventRegistration(),
   });
 
   final String id;
@@ -39,6 +41,7 @@ class Event {
   final String? contactPhone;
   final String? whatsapp;
   final String? coverUrl;
+  final EventRegistration registration;
 
   String? get place => joinNonEmpty([venueName, commune]);
 

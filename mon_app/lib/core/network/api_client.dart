@@ -28,6 +28,7 @@ class ApiException implements Exception {
     this.message, {
     this.kind = ApiFailureKind.invalidResponse,
     this.statusCode,
+    this.code,
     this.fields = const {},
   });
 
@@ -35,22 +36,33 @@ class ApiException implements Exception {
     : message = 'Connexion au serveur impossible',
       kind = ApiFailureKind.network,
       statusCode = null,
+      code = null,
       fields = const {};
 
   const ApiException.timeout()
     : message = "Le serveur met trop de temps à répondre",
       kind = ApiFailureKind.timeout,
       statusCode = null,
+      code = null,
       fields = const {};
 
   final String message;
   final ApiFailureKind kind;
   final int? statusCode;
+  final String? code;
 
   /// Erreurs de validation (`422`) : champ -> message.
   final Map<String, String> fields;
 
+  /// Contenu retire : actualite depubliee, sondage clos, evenement supprime.
+  bool get isNotFound => statusCode == 404;
+
+  /// Trop de requetes : le serveur limite le debit par adresse IP.
+  bool get isRateLimited => statusCode == 429;
+
   String get userTitle => switch (kind) {
+    _ when isNotFound => 'Contenu indisponible',
+    _ when isRateLimited => 'Trop de demandes',
     ApiFailureKind.network => 'Connexion impossible',
     ApiFailureKind.timeout => 'Connexion trop lente',
     ApiFailureKind.server => 'Service indisponible',
@@ -58,6 +70,8 @@ class ApiException implements Exception {
   };
 
   String get userMessage => switch (kind) {
+    _ when isNotFound => "Ce contenu n'est plus disponible.",
+    _ when isRateLimited => 'Réessayez dans un instant.',
     ApiFailureKind.network =>
       'Vérifiez votre connexion internet puis réessayez.',
     ApiFailureKind.timeout =>
@@ -79,12 +93,14 @@ class ApiResponse {
     this.meta, {
     this.isFromCache = false,
     this.cachedAt,
+    this.statusCode,
   });
 
   final Object? data;
   final Object? meta;
   final bool isFromCache;
   final DateTime? cachedAt;
+  final int? statusCode;
 
   List<Map<String, dynamic>> get items => switch (data) {
     final List<dynamic> list => list.whereType<Map<String, dynamic>>().toList(),
@@ -116,7 +132,11 @@ class ApiClient {
   final ApiResponseCache? cache;
   final void Function(bool isOffline, DateTime? cachedAt)? onSourceChanged;
 
-  Future<ApiResponse> get(String path, {Map<String, String> query = const {}}) {
+  Future<ApiResponse> get(
+    String path, {
+    Map<String, String> query = const {},
+    bool allowCached = true,
+  }) {
     final uri = Uri.parse(
       '$_baseUrl$path',
     ).replace(queryParameters: query.isEmpty ? null : query);
@@ -124,6 +144,7 @@ class ApiClient {
       path,
       () => _client.get(uri, headers: const {'Accept': 'application/json'}),
       cacheKey: uri.toString(),
+      allowCached: allowCached,
     );
   }
 
@@ -145,16 +166,18 @@ class ApiClient {
     String path,
     Future<http.Response> Function() request, {
     String? cacheKey,
+    bool allowCached = true,
   }) async {
+    ApiResponse? cachedResponse() => allowCached ? _readCache(cacheKey) : null;
     late final http.Response response;
     try {
       response = await request().timeout(const Duration(seconds: 20));
     } on TimeoutException {
-      final cached = _readCache(cacheKey);
+      final cached = cachedResponse();
       if (cached != null) return cached;
       throw const ApiException.timeout();
     } on http.ClientException {
-      final cached = _readCache(cacheKey);
+      final cached = cachedResponse();
       if (cached != null) return cached;
       throw const ApiException.network();
     }
@@ -171,18 +194,13 @@ class ApiClient {
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       if (response.statusCode >= 500) {
-        final cached = _readCache(cacheKey);
+        final cached = cachedResponse();
         if (cached != null) return cached;
       }
-      throw ApiException(
-        'HTTP ${response.statusCode} sur $path',
-        kind: ApiFailureKind.server,
-        statusCode: response.statusCode,
-        fields: _fields(decoded),
-      );
+      throw _responseError(decoded, response.statusCode, path);
     }
     if (!isJson) {
-      final cached = _readCache(cacheKey);
+      final cached = cachedResponse();
       if (cached != null) return cached;
       throw const ApiException(
         'Réponse JSON invalide',
@@ -190,9 +208,9 @@ class ApiClient {
       );
     }
     if (decoded is! Map<String, dynamic> || decoded['success'] != true) {
-      final cached = _readCache(cacheKey);
+      final cached = cachedResponse();
       if (cached != null) return cached;
-      throw ApiException('Reponse invalide sur $path');
+      throw _responseError(decoded, response.statusCode, path);
     }
     if (cacheKey != null) {
       try {
@@ -202,7 +220,25 @@ class ApiClient {
       }
     }
     onSourceChanged?.call(false, null);
-    return ApiResponse(decoded['data'], decoded['meta']);
+    return ApiResponse(
+      decoded['data'],
+      decoded['meta'],
+      statusCode: response.statusCode,
+    );
+  }
+
+  static ApiException _responseError(Object? decoded, int status, String path) {
+    final error = switch (decoded) {
+      {'error': final Map<String, dynamic> error} => error,
+      _ => const <String, dynamic>{},
+    };
+    return ApiException(
+      error['message'] is String ? error['message'] as String : 'HTTP $status sur $path',
+      kind: status >= 400 ? ApiFailureKind.server : ApiFailureKind.invalidResponse,
+      statusCode: status,
+      code: error['code'] is String ? error['code'] as String : null,
+      fields: _fields(decoded),
+    );
   }
 
   ApiResponse? _readCache(String? cacheKey) {

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/app_edition.dart';
 import '../../meditation/meditation.dart';
 import '../../discover/discover.dart';
 import '../../daily_verse/daily_verse.dart';
@@ -9,6 +10,7 @@ import '../../events/data/event_repository.dart';
 import '../../events/domain/models/event.dart';
 import '../../news/data/news_repository.dart';
 import '../../membership/presentation/membership_provider.dart';
+import '../../polls/polls.dart';
 import '../domain/models/home_snapshot.dart';
 
 final homeRepositoryProvider = Provider<HomeRepository>(
@@ -46,6 +48,7 @@ HomeSnapshot homeSnapshotFromJson(Map<String, dynamic>? data) {
     ...readList(data, 'upcoming_events').map(eventFromJson),
   ];
   final seen = <String>{};
+  final activePoll = readMap(data, 'active_poll');
 
   return HomeSnapshot(
     headlines: (featured.isNotEmpty ? featured : latest.take(3)).toList(),
@@ -57,6 +60,42 @@ HomeSnapshot homeSnapshotFromJson(Map<String, dynamic>? data) {
     dailyMeditation: meditationFromJson(readMap(data, 'daily_meditation')),
     socialLinks: socialLinksFromJson(readMap(data, 'social_links')),
     donationUrl: readString(data, ['donation_url']),
+    activePoll: activePoll == null ? null : Poll.fromJson(activePoll),
+    banners: readList(data, 'banners').map(homeBannerFromJson).nonNulls.toList(),
+    launchChurch: launchChurchFromJson(readMap(data, 'launch_church')),
+  );
+}
+
+/// Une banniere ; `null` sans id ni titre.
+HomeBanner? homeBannerFromJson(Map<String, dynamic> json) {
+  final id = readString(json, ['id']);
+  final title = readString(json, ['title']);
+  if (id == null || title == null) return null;
+  return HomeBanner(
+    id: id,
+    title: title,
+    subtitle: readString(json, ['subtitle']),
+    buttonText: readString(json, ['button_text']),
+    imageUrl: readMediaUrl(json, ['media', 'image']),
+    linkType: (readString(json, ['link_type']) ?? 'NONE').toUpperCase(),
+    newsId: readString(json, ['news_id']),
+    eventId: readString(json, ['event_id']),
+    churchId: readString(json, ['church_id']),
+    externalUrl: readString(json, ['external_url']),
+  );
+}
+
+/// L'eglise suggeree au premier lancement (`launch_church`).
+LockedChurch? launchChurchFromJson(Map<String, dynamic>? json) {
+  final id = readString(json, ['id']);
+  final name = readString(json, ['name']);
+  final districtId = readString(json, ['district_id']);
+  if (id == null || name == null || districtId == null) return null;
+  return LockedChurch(
+    id: id,
+    name: name,
+    districtId: districtId,
+    districtName: readString(readMap(json, 'district'), ['name']) ?? 'District',
   );
 }
 

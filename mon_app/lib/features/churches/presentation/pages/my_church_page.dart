@@ -87,10 +87,36 @@ class _LocalChurchContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final news = ref.watch(churchNewsProvider(churchId));
     final events = ref.watch(churchEventsProvider(churchId));
+    final church = ref.watch(churchProvider(churchId)).asData?.value;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (church != null &&
+            church.isRevappPilot &&
+            (church.showPolls || church.showCourses)) ...[
+          AppCard(
+            child: Column(
+              children: withDividers([
+                if (church.showPolls)
+                  ListTile(
+                    leading: const Icon(Icons.poll_outlined),
+                    title: const Text('Sondages'),
+                    trailing: const Icon(AppIcons.chevronRight),
+                    onTap: () => context.push(AppRoutes.polls),
+                  ),
+                if (church.showCourses)
+                  ListTile(
+                    leading: const Icon(Icons.menu_book_outlined),
+                    title: const Text('Formation biblique'),
+                    trailing: const Icon(AppIcons.chevronRight),
+                    onTap: () => context.push(AppRoutes.courses),
+                  ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 28),
+        ],
         const SectionHeader('Actualités de mon église'),
         news.when(
           loading: () => const SkeletonRowsCard(count: 2, leadingSize: 58),

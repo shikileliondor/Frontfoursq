@@ -33,6 +33,8 @@ abstract final class FrenchDates {
 
   static String monthAbbr(DateTime d) => _monthAbbr[d.month - 1];
 
+  static String month(int month) => _months[month - 1];
+
   /// « 12 août 2026 »
   static String date(DateTime d) =>
       '${d.day} ${_months[d.month - 1]} ${d.year}';

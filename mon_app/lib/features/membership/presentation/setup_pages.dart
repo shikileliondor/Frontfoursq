@@ -11,6 +11,7 @@ import '../../../core/constants/app_icons.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/presentation/ui.dart';
 import '../../churches/data/church_repository.dart';
+import '../../home/data/home_repository.dart';
 import '../data/district_repository.dart';
 import 'membership_provider.dart';
 
@@ -27,6 +28,8 @@ class _DistrictSetupPageState extends ConsumerState<DistrictSetupPage> {
   @override
   Widget build(BuildContext context) {
     final districts = ref.watch(districtsProvider);
+    // Eglise proposee par le panel (Parametres > eglise de lancement).
+    final suggested = ref.watch(homeProvider).value?.launchChurch;
     final membership = ref.read(membershipProvider.notifier);
     final canCancel = membership.canCancelSetup;
     Future<void> cancel() async {
@@ -75,6 +78,11 @@ class _DistrictSetupPageState extends ConsumerState<DistrictSetupPage> {
                   ),
                 ),
               ),
+              if (suggested != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  child: _SuggestedChurchCard(church: suggested),
+                ),
               Expanded(
                 child: districts.when(
                   loading: () =>
@@ -233,6 +241,42 @@ class _ChurchSetupPageState extends ConsumerState<ChurchSetupPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Raccourci vers l'eglise suggeree, avec la meme mention legale que la liste.
+class _SuggestedChurchCard extends ConsumerWidget {
+  const _SuggestedChurchCard({required this.church});
+
+  final LockedChurch church;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        leading: const Icon(AppIcons.church, color: AppColors.red),
+        title: Text(church.name),
+        subtitle: Text('Église suggérée · ${church.districtName}'),
+        trailing: const Icon(AppIcons.chevronRight),
+        onTap: () async {
+          final confirmed = await showChurchConsentSheet(context, church.name);
+          if (confirmed == null) return;
+          final membership = ref.read(membershipProvider.notifier);
+          if (confirmed) {
+            await membership.selectChurch(
+              districtId: church.districtId,
+              districtName: church.districtName,
+              churchId: church.id,
+              churchName: church.name,
+            );
+          } else {
+            await membership.continueAsVisitor();
+          }
+          if (context.mounted) context.go(AppRoutes.home);
+        },
       ),
     );
   }

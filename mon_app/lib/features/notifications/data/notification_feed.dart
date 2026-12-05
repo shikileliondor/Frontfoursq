@@ -16,20 +16,28 @@ class AppNotification {
     this.eventId,
     this.dailyVerseId,
     this.meditationId,
+    this.pollId,
     this.sentAt,
+    this.expiresAt,
   });
 
   final String id;
   final String title;
   final String? body;
 
-  /// `GENERAL`, `ALERT`, `NEWS`, `EVENT`…
+  /// `GENERAL`, `NEWS`, `EVENT`, `POLL`, `DAILY_VERSE`, `DAILY_MEDITATION`.
   final String? type;
   final String? newsId;
   final String? eventId;
   final String? dailyVerseId;
   final String? meditationId;
+  final String? pollId;
   final DateTime? sentAt;
+
+  /// Apres cette date, la notification quitte l'historique (`null` : jamais).
+  final DateTime? expiresAt;
+
+  bool isExpiredAt(DateTime now) => expiresAt?.isBefore(now) ?? false;
 }
 
 final notificationsProvider = FutureProvider<List<AppNotification>>((
@@ -42,11 +50,17 @@ final notificationsProvider = FutureProvider<List<AppNotification>>((
         '/notifications',
         query: {'per_page': '50', 'for_church_id': ?churchId},
       );
-  return response.items.map(notificationFromJson).toList()..sort((a, b) {
-    final x = a.sentAt, y = b.sentAt;
-    if (x == null || y == null) return x == null ? 1 : -1;
-    return y.compareTo(x);
-  });
+  // L'API filtre deja ; une copie hors ligne peut contenir des expirees.
+  final now = DateTime.now();
+  return response.items
+      .map(notificationFromJson)
+      .where((notification) => !notification.isExpiredAt(now))
+      .toList()
+    ..sort((a, b) {
+      final x = a.sentAt, y = b.sentAt;
+      if (x == null || y == null) return x == null ? 1 : -1;
+      return y.compareTo(x);
+    });
 });
 
 AppNotification notificationFromJson(Map<String, dynamic> json) {
@@ -59,7 +73,9 @@ AppNotification notificationFromJson(Map<String, dynamic> json) {
     eventId: readString(json, ['event_id', 'event_slug']),
     dailyVerseId: readString(json, ['daily_verse_id']),
     meditationId: readString(json, ['daily_meditation_id']),
+    pollId: readString(json, ['poll_id']),
     sentAt: readDate(json, ['sent_at', 'created_at']),
+    expiresAt: readDate(json, ['expires_at']),
   );
 }
 

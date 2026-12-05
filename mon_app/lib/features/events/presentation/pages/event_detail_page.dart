@@ -9,9 +9,11 @@ import '../../../../core/formatting/formatters.dart';
 import '../../../../core/presentation/cover_image.dart';
 import '../../../../core/presentation/external_actions.dart';
 import '../../../../core/presentation/ui.dart';
+import '../../../membership/presentation/membership_provider.dart';
 import '../../data/event_repository.dart';
 import '../../domain/models/event.dart';
 import '../widgets/event_tiles.dart';
+import '../widgets/event_registration_section.dart';
 
 class EventDetailPage extends ConsumerWidget {
   const EventDetailPage({required this.id, this.initial, super.key});
@@ -21,9 +23,9 @@ class EventDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // L'evenement de la liste suffit ; on ne le recharge que sans lui.
-    final detail = initial == null ? ref.watch(eventProvider(id)) : null;
-    final event = initial ?? detail?.value;
+    final detail = ref.watch(eventProvider(id));
+    final event = detail.value ?? initial;
+    final churchId = ref.watch(membershipProvider.select((profile) => profile.churchId));
 
     if (event == null) {
       return Scaffold(
@@ -32,9 +34,9 @@ class EventDetailPage extends ConsumerWidget {
           children: [
             const DetailTopBar(),
             Expanded(
-              child: detail?.hasError ?? false
+              child: detail.hasError
                   ? ErrorState(
-                      error: detail?.error,
+                      error: detail.error,
                       onRetry: () => ref.invalidate(eventProvider(id)),
                     )
                   : const LoadingState(),
@@ -158,6 +160,20 @@ class EventDetailPage extends ConsumerWidget {
                     ], indent: 70),
                   ),
                 ),
+                if (detail.value != null)
+                  EventRegistrationSection(
+                    key: ValueKey((event.id, churchId)),
+                    event: event,
+                    routeId: id,
+                  ),
+                if (detail.hasError)
+                  TextButton.icon(
+                    onPressed: () => ref.invalidate(eventProvider(id)),
+                    icon: const Icon(AppIcons.retry),
+                    label: const Text('Réessayer de charger la fiche'),
+                  )
+                else if (detail.isLoading && detail.value == null)
+                  const LinearProgressIndicator(),
                 if (actions.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   AppCard(

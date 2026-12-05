@@ -5,6 +5,9 @@ abstract final class AppRoutes {
   static const home = '/home';
   static const news = '/news';
   static const events = '/events';
+  static const annualCalendar = '/calendar';
+  static const polls = '/polls';
+  static const courses = '/courses';
   static const churches = '/churches';
   static const notifications = '/notifications';
   static const directory = '/directory';
@@ -18,5 +21,7 @@ abstract final class AppRoutes {
   static String discoverSection(String key) => '/discover/$key';
   static String article(String id) => '/article/$id';
   static String event(String id) => '/event/$id';
+  static String poll(String id) => '$polls/${Uri.encodeComponent(id)}';
+  static String course(String id) => '$courses/${Uri.encodeComponent(id)}';
   static String church(String id) => '/church/$id';
 }

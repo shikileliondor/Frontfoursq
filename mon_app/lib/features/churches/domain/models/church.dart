@@ -21,6 +21,9 @@ class Church {
     this.links = const {},
     this.donationUrl,
     this.leaders = const [],
+    this.isRevappPilot = false,
+    this.showPolls = false,
+    this.showCourses = false,
   });
 
   final String id;
@@ -47,6 +50,9 @@ class Church {
 
   /// Equipe pastorale publiee, deja triee par l'API.
   final List<Leader> leaders;
+  final bool isRevappPilot;
+  final bool showPolls;
+  final bool showCourses;
 
   String? get locationLine => joinNonEmpty([quartier, commune]);
 

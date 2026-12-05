@@ -123,6 +123,7 @@ class _NotificationTile extends StatelessWidget {
       ),
       'NEWS' => (Icons.article_rounded, AppColors.blue, AppColors.blueSoft),
       'EVENT' => (Icons.event_rounded, AppColors.purple, AppColors.purpleSoft),
+      'POLL' => (Icons.poll_outlined, AppColors.green, AppColors.greenSoft),
       'ALERT' => (
         Icons.priority_high_rounded,
         AppColors.red,
@@ -136,6 +137,10 @@ class _NotificationTile extends StatelessWidget {
         ? (notification.meditationId == null
               ? AppRoutes.meditations
               : AppRoutes.meditation(notification.meditationId!))
+        : notification.type == 'POLL'
+        ? (notification.pollId == null
+              ? AppRoutes.polls
+              : AppRoutes.poll(notification.pollId!))
         : notification.newsId != null
         ? AppRoutes.article(notification.newsId!)
         : notification.eventId != null

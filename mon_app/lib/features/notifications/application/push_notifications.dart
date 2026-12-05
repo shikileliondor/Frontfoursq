@@ -1,4 +1,5 @@
 import '../../../core/config/app_edition.dart';
+import '../../../core/config/app_version.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -36,6 +37,10 @@ String? routeForNotification(Map<String, dynamic> data) {
     'event' => switch (id(['event_id', 'id'])) {
       final eventId? => AppRoutes.event(eventId),
       null => null,
+    },
+    'poll' => switch (id(['poll_id', 'id'])) {
+      final pollId? => AppRoutes.poll(pollId),
+      null => AppRoutes.polls,
     },
     'daily_verse' => AppRoutes.verses,
     'daily_meditation' => switch (id(['daily_meditation_id'])) {
@@ -112,6 +117,7 @@ abstract final class PushNotifications {
           messaging: FirebasePushMessagingClient(),
           devices: DeviceRegistrationApiClient(),
           platform: platform,
+          appVersion: await currentAppVersion(),
           churchId: preferences.getString('membership_church_id'),
         ).start();
         if (kDebugMode) {

@@ -11,6 +11,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/presentation/cover_image.dart';
+import '../../../../core/presentation/external_actions.dart';
 import '../../../../core/presentation/refreshable_scroll_view.dart';
 import '../../../../core/presentation/skeleton.dart';
 import '../../../../core/presentation/ui.dart';
@@ -21,7 +22,9 @@ import '../../../news/domain/models/news_article.dart';
 import '../../../notifications/presentation/notification_bell.dart';
 import '../../../membership/presentation/membership_provider.dart';
 import '../../../news/presentation/widgets/news_tiles.dart';
+import '../../../polls/poll_pages.dart';
 import '../../data/home_repository.dart';
+import '../../domain/models/home_snapshot.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -73,6 +76,9 @@ class HomePage extends ConsumerWidget {
                   padding: const EdgeInsets.only(top: 8, bottom: 32),
                   sliver: SliverList.list(
                     children: [
+                      if (data.banners.isNotEmpty)
+                        _BannerCarousel(banners: data.banners),
+                      if (data.activePoll case final poll?) HomePollCard(poll: poll),
                       if (data.dailyVerse != null ||
                           data.dailyMeditation != null)
                         Padding(
@@ -551,6 +557,209 @@ class _HeadlineCarouselState extends State<_HeadlineCarousel> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Bannieres du panel : image plein cadre, titre et bouton facultatif.
+class _BannerCarousel extends StatefulWidget {
+  const _BannerCarousel({required this.banners});
+
+  final List<HomeBanner> banners;
+
+  @override
+  State<_BannerCarousel> createState() => _BannerCarouselState();
+}
+
+class _BannerCarouselState extends State<_BannerCarousel> {
+  final _controller = PageController(viewportFraction: 0.9);
+  Timer? _timer;
+  int _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _startAutoScroll();
+  }
+
+  @override
+  void didUpdateWidget(covariant _BannerCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.banners.length != widget.banners.length) {
+      _page = 0;
+      _startAutoScroll();
+    }
+  }
+
+  void _startAutoScroll() {
+    _timer?.cancel();
+    if (widget.banners.length < 2) return;
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || !_controller.hasClients) return;
+      _controller.animateToPage(
+        (_page + 1) % widget.banners.length,
+        duration: const Duration(milliseconds: 550),
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _open(HomeBanner banner) {
+    if (banner.route case final route?) {
+      context.push(route);
+    } else if (banner.external case final url?) {
+      openExternal(context, () => ExternalActions.web(url));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final banners = widget.banners;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = (constraints.maxWidth * 0.9 - 12) * 9 / 16;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: Column(
+            children: [
+              SizedBox(
+                height: height,
+                child: PageView.builder(
+                  controller: _controller,
+                  itemCount: banners.length,
+                  onPageChanged: (page) => setState(() => _page = page),
+                  itemBuilder: (context, index) {
+                    final banner = banners[index];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
+                        child: Material(
+                          color: AppColors.navy,
+                          child: InkWell(
+                            onTap: banner.isTappable
+                                ? () => _open(banner)
+                                : null,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (banner.imageUrl != null)
+                                  CoverImage(
+                                    url: banner.imageUrl,
+                                    showWhole: false,
+                                  ),
+                                const DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.transparent,
+                                        Color(0xCC0E1A3D),
+                                      ],
+                                      stops: [0.35, 1],
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: 16,
+                                  right: 16,
+                                  bottom: 14,
+                                  child: _BannerText(banner: banner),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              if (banners.length > 1) ...[
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < banners.length; i++)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        width: i == _page ? 20 : 6,
+                        height: 6,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        decoration: BoxDecoration(
+                          color: i == _page ? AppColors.red : AppColors.border,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _BannerText extends StatelessWidget {
+  const _BannerText({required this.banner});
+
+  final HomeBanner banner;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          banner.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            height: 1.25,
+          ),
+        ),
+        if (banner.subtitle case final subtitle?) ...[
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white70, fontSize: 13),
+          ),
+        ],
+        if (banner.isTappable && banner.buttonText != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.red,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              banner.buttonText!,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

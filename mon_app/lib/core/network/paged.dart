@@ -2,6 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'api_client.dart';
 
+Future<List<T>> fetchAllPages<T>(
+  Future<ApiResponse> Function(int page) fetch,
+  T Function(Map<String, dynamic> json) parse,
+) async {
+  final items = <T>[];
+  var page = 1;
+  while (true) {
+    final response = await fetch(page);
+    items.addAll(response.items.map(parse));
+    if (page >= response.lastPage) return items;
+    page++;
+  }
+}
+
 /// Une liste paginee de l'API (`meta.page` / `meta.last_page`).
 class PagedList<T> {
   const PagedList({this.items = const [], this.page = 0, this.lastPage = 1});

@@ -91,6 +91,9 @@ Church churchFromJson(Map<String, dynamic> json) {
     },
     donationUrl: readString(json, ['donation_url']),
     leaders: readList(json, 'leaders').map(leaderFromJson).nonNulls.toList(),
+    isRevappPilot: json['is_revapp_pilot'] == true,
+    showPolls: json['show_polls'] == true,
+    showCourses: json['show_courses'] == true,
   );
 }
 

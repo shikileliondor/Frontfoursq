@@ -10,9 +10,11 @@ import '../features/churches/domain/models/church.dart';
 import '../features/churches/presentation/pages/church_detail_page.dart';
 import '../features/churches/presentation/pages/churches_page.dart';
 import '../features/churches/presentation/pages/my_church_page.dart';
+import '../features/courses/course_pages.dart';
 import '../features/events/domain/models/event.dart';
 import '../features/events/presentation/pages/event_detail_page.dart';
 import '../features/events/presentation/pages/events_page.dart';
+import '../features/events/presentation/pages/annual_calendar_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
 import '../features/news/domain/models/news_article.dart';
 import '../features/news/presentation/pages/news_detail_page.dart';
@@ -24,6 +26,7 @@ import '../features/notifications/presentation/notifications_page.dart';
 import '../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../features/onboarding/presentation/providers/onboarding_providers.dart';
 import '../features/privacy/presentation/data_request_page.dart';
+import '../features/polls/poll_pages.dart';
 import '../features/settings/presentation/settings_page.dart';
 import 'app_shell.dart';
 import 'routes.dart';
@@ -131,6 +134,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.annualCalendar,
+        builder: (context, state) => const AnnualCalendarPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.polls,
+        builder: (context, state) => const PollsPage(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.polls}/:id',
+        builder: (context, state) => PollDetailPage(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.courses,
+        builder: (context, state) => const CoursesPage(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.courses}/:id',
+        builder: (context, state) => CourseDetailPage(id: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/article/:id',

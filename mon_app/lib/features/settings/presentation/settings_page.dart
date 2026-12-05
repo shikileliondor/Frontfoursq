@@ -9,6 +9,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../../app/app_shell.dart';
 import '../../../app/routes.dart';
 import '../../../core/constants/app_icons.dart';
+import '../../../core/network/api_config.dart';
 import '../../../core/presentation/external_actions.dart';
 import '../../home/data/home_repository.dart';
 import '../../membership/presentation/membership_provider.dart';
@@ -59,12 +60,6 @@ class SettingsPage extends ConsumerWidget {
             value: ref.watch(pushConsentProvider) ?? false,
             onChanged: (enabled) => setPushNotifications(ref, enabled),
           ),
-          ListTile(
-            leading: const Icon(AppIcons.person),
-            title: const Text('Demande sur mes données'),
-            subtitle: const Text('Accès, correction, suppression…'),
-            onTap: () => context.push(AppRoutes.dataRequest),
-          ),
           if (donationUrl != null)
             ListTile(
               leading: const Icon(LucideIcons.handHeart),
@@ -75,11 +70,28 @@ class SettingsPage extends ConsumerWidget {
                   openExternal(context, () => ExternalActions.web(donationUrl)),
             ),
           const Divider(),
-          const ListTile(
-            leading: Icon(AppIcons.privacy),
-            title: Text('Politique de confidentialité'),
-            subtitle: Text('Lien à renseigner'),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(
+              'Confidentialité',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
+          ListTile(
+            leading: const Icon(AppIcons.person),
+            title: const Text('Exercer mes droits'),
+            subtitle: const Text('Accès, correction, suppression…'),
+            onTap: () => context.push(AppRoutes.dataRequest),
+          ),
+          for (final page in LegalPage.values)
+            ListTile(
+              leading: const Icon(AppIcons.privacy),
+              title: Text(page.title),
+              trailing: const Icon(Icons.open_in_new, size: 18),
+              onTap: () =>
+                  openExternal(context, () => ExternalActions.web(page.url)),
+            ),
+          const Divider(),
           ListTile(
             leading: const Icon(AppIcons.info),
             title: const Text('À propos'),
