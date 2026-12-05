@@ -7,6 +7,7 @@ import '../../../../app/routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/presentation/external_actions.dart';
+import '../../../../core/presentation/social_icons.dart';
 import '../../../../core/presentation/ui.dart';
 import '../../data/church_repository.dart';
 import '../../domain/models/church.dart';
@@ -103,10 +104,9 @@ class ChurchDetailPage extends ConsumerWidget {
           onTap: () => open(() => ExternalActions.call(church.phone!)),
         ),
       if (church.whatsapp != null)
-        QuickAction(
-          icon: AppIcons.message,
+        QuickAction.network(
+          SocialNetwork.whatsapp,
           label: 'WhatsApp',
-          color: AppColors.green,
           onTap: () => open(() => ExternalActions.whatsApp(church.whatsapp!)),
         ),
       if (church.email != null)
@@ -117,6 +117,12 @@ class ChurchDetailPage extends ConsumerWidget {
           onTap: () => open(() => ExternalActions.email(church.email!)),
         ),
     ];
+
+    final networks = SocialNetwork.values.asNameMap();
+    final socialLinks = {
+      for (final MapEntry(key: key, value: url) in church.links.entries)
+        ?networks[key]: url,
+    };
 
     final rows = [
       if (church.fullAddress != null)
@@ -241,21 +247,18 @@ class ChurchDetailPage extends ConsumerWidget {
                   ),
                 ),
               ],
-              if (church.links.isNotEmpty) ...[
+              if (socialLinks.isNotEmpty) ...[
                 const SizedBox(height: 28),
                 const SectionHeader('Sur internet'),
                 AppCard(
-                  child: Column(
-                    children: withDividers([
-                      for (final MapEntry(key: label, value: url)
-                          in church.links.entries)
-                        InfoRow(
-                          icon: AppIcons.link,
-                          label: label,
-                          value: url,
-                          onTap: () => open(() => ExternalActions.web(url)),
-                        ),
-                    ], indent: 70),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
+                  child: SocialLinksBar(
+                    key: const Key('church-social-links'),
+                    links: socialLinks,
+                    onOpen: (url) => open(() => ExternalActions.web(url)),
                   ),
                 ),
               ],

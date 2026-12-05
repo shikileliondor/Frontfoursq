@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../core/config/app_edition.dart';
 import '../features/meditation/meditation_pages.dart';
 import '../features/discover/discover_pages.dart';
 import '../features/daily_verse/verse_widgets.dart';
@@ -67,11 +66,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.setupDistrict,
-        // Edition pilote : une seule eglise proposee, pas de liste.
-        builder: (context, state) => switch (ref.read(lockedChurchProvider)) {
-          final church? => PilotChurchSetupPage(church: church),
-          null => const DistrictSetupPage(),
-        },
+        // Jamais ouvert dans l'edition REVAPP : son eglise est deja fixee.
+        builder: (context, state) => const DistrictSetupPage(),
       ),
       GoRoute(
         path: AppRoutes.setupChurch,

@@ -320,9 +320,8 @@ class _Header extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final membership = ref.watch(membershipProvider);
-    // Edition pilote : une fois rattache, il n'y a pas d'autre eglise.
-    final canChangeChurch =
-        ref.watch(lockedChurchProvider) == null || membership.churchId == null;
+    // Edition REVAPP : l'app est celle de son eglise, sans autre choix.
+    final canChangeChurch = ref.watch(lockedChurchProvider) == null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       child: Row(

@@ -8,6 +8,7 @@ import '../../../../core/constants/app_icons.dart';
 import '../../../../core/formatting/formatters.dart';
 import '../../../../core/presentation/cover_image.dart';
 import '../../../../core/presentation/external_actions.dart';
+import '../../../../core/presentation/social_icons.dart';
 import '../../../../core/presentation/ui.dart';
 import '../../../membership/presentation/membership_provider.dart';
 import '../../data/event_repository.dart';
@@ -64,10 +65,9 @@ class EventDetailPage extends ConsumerWidget {
             ),
           ),
         ),
-      QuickAction(
-        icon: AppIcons.message,
+      QuickAction.network(
+        SocialNetwork.whatsapp,
         label: 'Partager',
-        color: AppColors.green,
         onTap: () => openExternal(
           context,
           () => ExternalActions.shareToWhatsApp(_eventShareText(event)),
@@ -83,10 +83,9 @@ class EventDetailPage extends ConsumerWidget {
           ),
         ),
       if (event.whatsapp != null)
-        QuickAction(
-          icon: AppIcons.message,
+        QuickAction.network(
+          SocialNetwork.whatsapp,
           label: 'WhatsApp',
-          color: AppColors.green,
           onTap: () => openExternal(
             context,
             () => ExternalActions.whatsApp(event.whatsapp!),

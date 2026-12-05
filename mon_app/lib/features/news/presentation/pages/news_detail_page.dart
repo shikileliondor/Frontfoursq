@@ -9,6 +9,7 @@ import '../../../../core/formatting/formatters.dart';
 import '../../../../core/presentation/cover_image.dart';
 import '../../../../core/presentation/external_actions.dart';
 import '../../../../core/presentation/skeleton.dart';
+import '../../../../core/presentation/social_icons.dart';
 import '../../../../core/presentation/ui.dart';
 import '../../data/news_repository.dart';
 import '../../domain/models/news_article.dart';
@@ -98,10 +99,9 @@ class NewsDetailPage extends ConsumerWidget {
                 const SizedBox(height: 18),
                 AppCard(
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: QuickAction(
-                    icon: AppIcons.message,
+                  child: QuickAction.network(
+                    SocialNetwork.whatsapp,
                     label: 'Partager sur WhatsApp',
-                    color: AppColors.green,
                     onTap: () => openExternal(
                       context,
                       () => ExternalActions.shareToWhatsApp(

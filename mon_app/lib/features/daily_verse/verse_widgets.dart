@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -11,6 +12,7 @@ import '../../core/network/paged.dart';
 import '../../core/presentation/html_content.dart';
 import '../../core/presentation/refreshable_scroll_view.dart';
 import '../../core/presentation/skeleton.dart';
+import '../../core/presentation/social_icons.dart';
 import '../../core/presentation/ui.dart';
 import '../devotional_library/devotional_favorites.dart';
 import 'daily_verse.dart';
@@ -113,7 +115,7 @@ class VerseShareButtons extends StatelessWidget {
         IconButton(
           tooltip: 'Partager sur WhatsApp',
           color: color,
-          icon: const Icon(LucideIcons.messageCircle),
+          icon: FaIcon(SocialNetwork.whatsapp.icon),
           onPressed: () => shareOnWhatsApp(verse.shareText),
         ),
         IconButton(

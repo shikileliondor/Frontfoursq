@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
@@ -6,6 +7,7 @@ import '../constants/app_icons.dart';
 import '../network/api_client.dart';
 import '../domain/scope.dart';
 import '../formatting/formatters.dart';
+import 'social_icons.dart';
 
 /// Carte blanche aux coins arrondis et a l'ombre douce.
 class AppCard extends StatelessWidget {
@@ -196,25 +198,38 @@ class SectionHeader extends StatelessWidget {
 
 class SoftIcon extends StatelessWidget {
   const SoftIcon(
-    this.icon, {
+    IconData this.icon, {
     this.color = AppColors.red,
     this.background = AppColors.redSoft,
     this.size = 44,
     super.key,
-  });
+  }) : brand = null;
 
-  final IconData icon;
+  /// Logo de marque (WhatsApp, Facebook…) au lieu d'une icone Lucide.
+  const SoftIcon.brand(
+    FaIconData this.brand, {
+    this.color = AppColors.red,
+    this.background = AppColors.redSoft,
+    this.size = 44,
+    super.key,
+  }) : icon = null;
+
+  final IconData? icon;
+  final FaIconData? brand;
   final Color color;
   final Color background;
   final double size;
 
   @override
   Widget build(BuildContext context) {
+    final glyphSize = size * 0.48;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(color: background, shape: BoxShape.circle),
-      child: Icon(icon, color: color, size: size * 0.48),
+      child: brand != null
+          ? Center(child: FaIcon(brand, color: color, size: glyphSize))
+          : Icon(icon, color: color, size: glyphSize),
     );
   }
 }
@@ -303,20 +318,31 @@ class IconLine extends StatelessWidget {
 /// Bouton rond facon « action rapide » : Appeler, WhatsApp, Itineraire…
 class QuickAction extends StatelessWidget {
   const QuickAction({
-    required this.icon,
+    required IconData this.icon,
     required this.label,
     required this.onTap,
     this.color = AppColors.red,
     super.key,
-  });
+  }) : network = null;
 
-  final IconData icon;
+  /// Action vers un reseau (WhatsApp…) : son logo et sa couleur officiels.
+  QuickAction.network(
+    SocialNetwork this.network, {
+    required this.label,
+    required this.onTap,
+    super.key,
+  }) : icon = null,
+       color = network.color;
+
+  final IconData? icon;
+  final SocialNetwork? network;
   final String label;
   final VoidCallback onTap;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
+    final background = color.withValues(alpha: 0.1);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -325,12 +351,15 @@ class QuickAction extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SoftIcon(
-              icon,
-              color: color,
-              background: color.withValues(alpha: 0.1),
-              size: 54,
-            ),
+            if (network case final network?)
+              SoftIcon.brand(
+                network.icon,
+                color: color,
+                background: background,
+                size: 54,
+              )
+            else
+              SoftIcon(icon!, color: color, background: background, size: 54),
             const SizedBox(height: 8),
             Text(
               label,

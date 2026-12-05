@@ -123,5 +123,33 @@ void main() {
       final descriptionText = tester.widget<Text>(find.text(description));
       expect(descriptionText.textAlign, TextAlign.justify);
     });
+
+    testWidgets('shows social links as logos, never as raw addresses', (
+      tester,
+    ) async {
+      const facebook = 'https://facebook.com/foursquare.niangon';
+      const tiktok = 'https://tiktok.com/@foursquare.niangon';
+      await _pump(
+        tester,
+        churchFromJson({
+          'id': 'c1',
+          'name': 'Église Foursquare Niangon Révélation',
+          'official_whatsapp': '+2250700000000',
+          'facebook_url': facebook,
+          'social': {'tiktok': tiktok, 'instagram': ''},
+        }),
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('church-social-links')),
+        200,
+      );
+
+      expect(find.byKey(const Key('social-facebook')), findsOneWidget);
+      expect(find.byKey(const Key('social-tiktok')), findsOneWidget);
+      expect(find.byKey(const Key('social-instagram')), findsNothing);
+      expect(find.byTooltip('Facebook'), findsOneWidget);
+      expect(find.text(facebook), findsNothing);
+      expect(find.text(tiktok), findsNothing);
+    });
   });
 }

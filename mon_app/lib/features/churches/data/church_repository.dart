@@ -80,14 +80,14 @@ Church churchFromJson(Map<String, dynamic> json) {
     description: readText(json, ['description']),
     imageUrl: readMediaUrl(json, ['image']),
     links: {
-      for (final (label, key) in const [
-        ('Facebook', 'facebook'),
-        ('YouTube', 'youtube'),
-        ('Instagram', 'instagram'),
-        ('TikTok', 'tiktok'),
-        ('Site web', 'website'),
+      for (final key in const [
+        'facebook',
+        'youtube',
+        'instagram',
+        'tiktok',
+        'website',
       ])
-        label: ?link(key),
+        key: ?link(key),
     },
     donationUrl: readString(json, ['donation_url']),
     leaders: readList(json, 'leaders').map(leaderFromJson).nonNulls.toList(),

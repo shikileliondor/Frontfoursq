@@ -12,6 +12,7 @@ import '../../core/presentation/external_actions.dart';
 import '../../core/presentation/html_content.dart';
 import '../../core/presentation/refreshable_scroll_view.dart';
 import '../../core/presentation/skeleton.dart';
+import '../../core/presentation/social_icons.dart';
 import '../../core/presentation/ui.dart';
 import '../home/data/home_repository.dart';
 import 'discover.dart';
@@ -300,28 +301,21 @@ class FollowUsBlock extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final links = ref.watch(socialLinksProvider);
     if (links.isEmpty) return const SizedBox.shrink();
-    Widget button(IconData icon, String label, String url) => QuickAction(
-      icon: icon,
-      label: label,
-      color: AppColors.navy,
-      onTap: () => openExternal(context, () => ExternalActions.web(url)),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SectionHeader('Nous suivre'),
         AppCard(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              if (links.facebook != null)
-                button(LucideIcons.thumbsUp, 'Facebook', links.facebook!),
-              if (links.tiktok != null)
-                button(LucideIcons.music2, 'TikTok', links.tiktok!),
-              if (links.youtube != null)
-                button(LucideIcons.circlePlay, 'YouTube', links.youtube!),
-            ],
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          child: SocialLinksBar(
+            key: const Key('follow-us-links'),
+            links: {
+              SocialNetwork.facebook: ?links.facebook,
+              SocialNetwork.tiktok: ?links.tiktok,
+              SocialNetwork.youtube: ?links.youtube,
+            },
+            onOpen: (url) =>
+                openExternal(context, () => ExternalActions.web(url)),
           ),
         ),
       ],

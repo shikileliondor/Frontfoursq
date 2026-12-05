@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/app_edition.dart';
 import '../../onboarding/presentation/providers/onboarding_providers.dart';
 import '../../privacy/data/privacy_repository.dart';
 import '../domain/membership.dart';
@@ -20,6 +21,18 @@ class MembershipController extends Notifier<Membership> {
 
   @override
   Membership build() {
+    // Edition d'une seule eglise (REVAPP) : pas de rattachement. L'app est
+    // celle de cette eglise, sans choix ni enregistrement ; elle n'est
+    // declaree au serveur que pour les notifications (PrivacyRepository).
+    if (ref.watch(lockedChurchProvider) case final church?) {
+      return Membership(
+        isConfigured: true,
+        districtId: church.districtId,
+        districtName: church.districtName,
+        churchId: church.id,
+        churchName: church.name,
+      );
+    }
     final preferences = ref.watch(sharedPreferencesProvider);
     return Membership(
       isConfigured: preferences.getBool(_configuredKey) ?? false,

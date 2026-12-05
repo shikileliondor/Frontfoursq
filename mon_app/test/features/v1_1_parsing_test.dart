@@ -195,4 +195,20 @@ void main() {
     expect(poll.isExpiredAt(DateTime.utc(2026, 1, 2)), isTrue);
     expect(poll.isExpiredAt(DateTime.utc(2025, 12, 31)), isFalse);
   });
+
+  test("l'historique ignore ce qui a été envoyé avant l'installation", () {
+    final installed = DateTime.utc(2026, 12, 5, 10, 30);
+    final now = DateTime.utc(2026, 12, 6);
+    AppNotification sentAt(String date) =>
+        notificationFromJson({'id': date, 'title': 'T', 'sent_at': date});
+
+    expect(
+      sentAt('2026-12-03T21:42:00Z').isVisible(now: now, since: installed),
+      isFalse,
+    );
+    expect(
+      sentAt('2026-12-05T11:00:00Z').isVisible(now: now, since: installed),
+      isTrue,
+    );
+  });
 }

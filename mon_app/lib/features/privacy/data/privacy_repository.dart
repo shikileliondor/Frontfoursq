@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/app_edition.dart';
 import '../../../core/config/app_version.dart';
 import '../../../core/network/api_client.dart';
 import '../../notifications/application/notification_registration_service.dart';
@@ -129,11 +130,24 @@ class PrivacyRepository {
       DeviceRegistration(
         fcmToken: token,
         platform: _platform,
-        churchId: _ref.read(sharedPreferencesProvider).getString(_churchKey),
+        churchId: deviceChurchId,
         notificationsEnabled: _ref.read(pushConsentProvider) ?? false,
         appVersion: await currentAppVersion(),
       ),
     );
+  }
+
+  /// Eglise declaree avec l'appareil (`church_id` de `POST /devices`).
+  ///
+  /// Edition REVAPP, sans rattachement : l'eglise de l'app, seulement si les
+  /// notifications sont acceptees (le serveur en a besoin pour les cibler) ;
+  /// `null` sinon, ce qui detache l'appareil. Ailleurs : l'eglise choisie.
+  @visibleForTesting
+  String? get deviceChurchId {
+    if (_ref.read(lockedChurchProvider) case final church?) {
+      return _ref.read(pushConsentProvider) == true ? church.id : null;
+    }
+    return _ref.read(sharedPreferencesProvider).getString(_churchKey);
   }
 
   /// Changement d'eglise : retrait de l'ancien accord, nouvel accord, puis
@@ -167,6 +181,15 @@ class PrivacyRepository {
     try {
       if (enabled != wasEnabled) {
         await recordConsent(ConsentPurpose.pushNotifications, granted: enabled);
+        // Edition REVAPP : accepter les notifications associe l'appareil a
+        // l'eglise de l'app. Cet accord-la est enregistre (ou retire) avec.
+        if (_ref.read(lockedChurchProvider) case final church?) {
+          await recordConsent(
+            ConsentPurpose.churchPersonalization,
+            granted: enabled,
+            churchId: church.id,
+          );
+        }
       }
       await syncDevice();
     } catch (error) {

@@ -169,8 +169,14 @@ flutter build appbundle                                              # app natio
 - La config ([config/revapp.json](config/revapp.json)) est lue dans
   [lib/core/config/app_edition.dart](lib/core/config/app_edition.dart). Le nom sous l'icône Android vient de
   `APP_NAME`, via [android/app/build.gradle.kts](android/app/build.gradle.kts).
-- Une seule église est proposée, avec la même mention de consentement : Confirmer = rattaché,
-  Refuser = visiteur. « Gérer mon rattachement » (Paramètres) permet de confirmer ou de retirer.
+- **Pas de rattachement** : seule REVAPP est mise en ligne. Après l'accueil, l'app s'ouvre
+  directement sur l'église du build (`MembershipController.build`), sans écran de choix ni
+  « Changer d'église » ; rien n'est enregistré sur le téléphone.
+- L'église n'est déclarée au serveur (`church_id` de `POST /devices`, nécessaire aux
+  notifications d'église et de district) que si l'utilisateur accepte les notifications. La
+  question le dit, et l'accord `CHURCH_PERSONALIZATION` est enregistré ou retiré avec
+  `PUSH_NOTIFICATIONS` (`PrivacyRepository.setPushNotifications` / `deviceChurchId`).
 - Même identifiant Play Store (`net.studiobeyam.foursquareci`) : la version nationale sera une
-  mise à jour de REVAPP. Les testeurs gardent leur église.
+  mise à jour de REVAPP. Les utilisateurs de REVAPP n'ayant rien enregistré, ils passeront
+  alors par le choix de l'église.
 - ⚠️ Un build sans le fichier donne l'app nationale. iOS et web gardent « Foursquare CI ».

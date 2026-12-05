@@ -42,7 +42,8 @@ class Church {
   final String? description;
   final String? imageUrl;
 
-  /// Libelle affiche (« Facebook ») vers l'adresse.
+  /// Cle du reseau dans l'API (`facebook`, `tiktok`, `website`…) vers
+  /// l'adresse ; l'ecran l'affiche avec le logo correspondant.
   final Map<String, String> links;
 
   /// Lien de paiement (Wave) saisi dans l'admin, ou `null`.

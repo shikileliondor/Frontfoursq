@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
@@ -38,12 +39,39 @@ class AppNotification {
   final DateTime? expiresAt;
 
   bool isExpiredAt(DateTime now) => expiresAt?.isBefore(now) ?? false;
+
+  /// Dans l'historique : pas expiree, et envoyee depuis [since].
+  bool isVisible({required DateTime now, required DateTime since}) =>
+      !isExpiredAt(now) && !(sentAt?.isBefore(since) ?? false);
 }
+
+/// Debut de l'historique sur ce telephone : l'installation de l'app. Ce qui
+/// a ete envoye avant n'y apparait pas (ni dans la pastille de la cloche).
+///
+/// Android garde la date de premiere installation lors des mises a jour, et
+/// la remet a zero apres une desinstallation. Sans elle (web, tests), la
+/// date du premier lancement est retenue.
+final notificationsSinceProvider = FutureProvider<DateTime>((ref) async {
+  try {
+    final installed = (await PackageInfo.fromPlatform()).installTime;
+    if (installed != null) return installed;
+  } catch (_) {
+    // Plateforme sans cette information : repli ci-dessous.
+  }
+  const key = 'notifications_since';
+  final preferences = ref.watch(sharedPreferencesProvider);
+  final saved = DateTime.tryParse(preferences.getString(key) ?? '');
+  if (saved != null) return saved;
+  final now = DateTime.now();
+  await preferences.setString(key, now.toUtc().toIso8601String());
+  return now;
+});
 
 final notificationsProvider = FutureProvider<List<AppNotification>>((
   ref,
 ) async {
   final churchId = ref.watch(membershipProvider).churchId;
+  final since = await ref.watch(notificationsSinceProvider.future);
   final response = await ref
       .watch(apiClientProvider)
       .get(
@@ -54,7 +82,7 @@ final notificationsProvider = FutureProvider<List<AppNotification>>((
   final now = DateTime.now();
   return response.items
       .map(notificationFromJson)
-      .where((notification) => !notification.isExpiredAt(now))
+      .where((notification) => notification.isVisible(now: now, since: since))
       .toList()
     ..sort((a, b) {
       final x = a.sentAt, y = b.sentAt;
