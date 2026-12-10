@@ -133,11 +133,19 @@ class ChurchDetailPage extends ConsumerWidget {
           onTap: directions,
         ),
       if (church.schedule != null) _ScheduleInfoRow(church.schedule!),
-      if (church.pastorName != null)
-        InfoRow(
-          icon: AppIcons.person,
+      if (church.pastorName case final pastor?)
+        PastorRow(
           label: 'Pasteur',
-          value: church.pastorName!,
+          name: pastor,
+          photoUrl: church.pastorPhotoUrl,
+          thumbUrl: church.pastorPhotoThumbUrl,
+        ),
+      if (church.assistantPastorName case final assistant?)
+        PastorRow(
+          label: 'Pasteur adjoint',
+          name: assistant,
+          photoUrl: church.assistantPastorPhotoUrl,
+          thumbUrl: church.assistantPastorPhotoThumbUrl,
         ),
       if (church.phone != null)
         InfoRow(

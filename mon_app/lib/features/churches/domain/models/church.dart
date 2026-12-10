@@ -10,6 +10,11 @@ class Church {
     this.quartier,
     this.address,
     this.pastorName,
+    this.pastorPhotoUrl,
+    this.pastorPhotoThumbUrl,
+    this.assistantPastorName,
+    this.assistantPastorPhotoUrl,
+    this.assistantPastorPhotoThumbUrl,
     this.phone,
     this.whatsapp,
     this.email,
@@ -33,6 +38,15 @@ class Church {
   final String? quartier;
   final String? address;
   final String? pastorName;
+  final String? pastorPhotoUrl;
+
+  /// Miniature de la photo (`thumb_url`), pour les petites tailles.
+  final String? pastorPhotoThumbUrl;
+
+  /// Pasteur adjoint, facultatif (nom et photo saisis dans le panel).
+  final String? assistantPastorName;
+  final String? assistantPastorPhotoUrl;
+  final String? assistantPastorPhotoThumbUrl;
   final String? phone;
   final String? whatsapp;
   final String? email;

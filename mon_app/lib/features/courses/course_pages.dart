@@ -167,61 +167,76 @@ class _CoursesPageState extends ConsumerState<CoursesPage> {
     final churchId = ref.watch(membershipProvider.select((profile) => profile.churchId));
     return Scaffold(
       bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 3),
-      body: Column(
+      body: RefreshableScrollView(
+        key: ValueKey(churchId),
+        onRefresh: () => ref.refresh(_catalogProvider.future),
+        slivers: [
+          const SliverToBoxAdapter(child: DetailTopBar(title: 'Formation biblique')),
+          if (churchId == null)
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyState(icon: Icons.church_outlined, title: 'Choisissez une église dans votre profil'),
+            )
+          else
+            ...ref.watch(_catalogProvider).when(
+              loading: () => const [SliverFillRemaining(hasScrollBody: false, child: LoadingState())],
+              error: (error, _) => [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: ErrorState(error: error, onRetry: () => ref.invalidate(_catalogProvider)),
+                ),
+              ],
+              data: (courses) => [_catalog(courses)],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _catalog(List<Course> courses) {
+    if (courses.isEmpty) {
+      return const SliverFillRemaining(
+        hasScrollBody: false,
+        child: EmptyState(icon: Icons.menu_book_outlined, title: 'Aucune formation disponible'),
+      );
+    }
+    // Puces construites a partir des categories presentes.
+    final categories = <String, String>{
+      for (final course in courses)
+        ?course.categoryId: course.categoryName ?? 'Catégorie',
+    };
+    final selected = categories.containsKey(_category) ? _category : null;
+    final visible = selected == null
+        ? courses
+        : courses.where((course) => course.categoryId == selected).toList();
+    return SliverPadding(
+      padding: const EdgeInsets.all(20),
+      sliver: SliverList.list(
         children: [
-          const DetailTopBar(title: 'Formation biblique'),
-          Expanded(
-            child: churchId == null
-                ? const EmptyState(icon: Icons.church_outlined, title: 'Choisissez une église dans votre profil')
-                : ref.watch(_catalogProvider).when(
-                    loading: () => const LoadingState(),
-                    error: (error, _) => ErrorState(error: error, onRetry: () => ref.invalidate(_catalogProvider)),
-                    data: (courses) {
-                      if (courses.isEmpty) {
-                        return const EmptyState(icon: Icons.menu_book_outlined, title: 'Aucune formation disponible');
-                      }
-                      // Puces construites a partir des categories presentes.
-                      final categories = <String, String>{
-                        for (final course in courses)
-                          ?course.categoryId: course.categoryName ?? 'Catégorie',
-                      };
-                      final selected = categories.containsKey(_category) ? _category : null;
-                      final visible = selected == null
-                          ? courses
-                          : courses.where((course) => course.categoryId == selected).toList();
-                      return ListView(
-                        key: ValueKey(churchId),
-                        padding: const EdgeInsets.all(20),
-                        children: [
-                          if (categories.length > 1) ...[
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                ChoiceChip(
-                                  label: const Text('Toutes'),
-                                  selected: selected == null,
-                                  onSelected: (_) => setState(() => _category = null),
-                                ),
-                                for (final MapEntry(key: id, value: name) in categories.entries)
-                                  ChoiceChip(
-                                    label: Text(name),
-                                    selected: selected == id,
-                                    onSelected: (_) => setState(() => _category = id),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                          ],
-                          for (final course in visible) ...[
-                            _CourseCard(course: course),
-                            const SizedBox(height: 12),
-                          ],
-                        ],
-                      );
-                    },
+          if (categories.length > 1) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('Toutes'),
+                  selected: selected == null,
+                  onSelected: (_) => setState(() => _category = null),
+                ),
+                for (final MapEntry(key: id, value: name) in categories.entries)
+                  ChoiceChip(
+                    label: Text(name),
+                    selected: selected == id,
+                    onSelected: (_) => setState(() => _category = id),
                   ),
-          ),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
+          for (final course in visible) ...[
+            _CourseCard(course: course),
+            const SizedBox(height: 12),
+          ],
         ],
       ),
     );

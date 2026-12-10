@@ -52,6 +52,18 @@ String? readMediaUrl(Map<String, dynamic> json, List<String> keys) {
   return null;
 }
 
+/// Miniature d'un media (`thumb_url`), sinon l'image d'origine.
+String? readMediaThumbUrl(Map<String, dynamic> json, List<String> keys) {
+  for (final key in keys) {
+    final value = json[key];
+    final thumb = value is Map<String, dynamic>
+        ? readString(value, ['thumb_url'])
+        : null;
+    if (thumb != null && thumb.startsWith('http')) return thumb;
+  }
+  return readMediaUrl(json, keys);
+}
+
 String plainText(String raw) {
   return raw
       .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')

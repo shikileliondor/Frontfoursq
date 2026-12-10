@@ -186,6 +186,29 @@ void main() {
     expect(find.text('Cours biblique 2'), findsOneWidget);
   });
 
+  // (route, requete rechargee, fiche seule ou liste)
+  for (final (route, path, single) in [
+    ('/polls', '/api/v1/polls', false),
+    ('/polls/poll-uuid', '/api/v1/polls/poll-uuid', true),
+    ('/courses', '/api/v1/courses', false),
+  ]) {
+    testWidgets('pulling down $route fetches it again', (tester) async {
+      var calls = 0;
+      final api = _api((request) {
+        if (request.url.path != path) return _ok([]);
+        calls++;
+        final item = {'id': 'item-uuid', 'title': 'Titre $calls'};
+        return _ok(single ? item : [item]);
+      });
+      await _pump(tester, api, route);
+      expect(find.text('Titre 1'), findsOneWidget);
+      await tester.fling(find.text('Titre 1'), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+      expect(calls, 2);
+      expect(find.text('Titre 2'), findsOneWidget);
+    });
+  }
+
   testWidgets('required boolean accepts Non and sends JSON false', (tester) async {
     tester.view.physicalSize = const Size(900, 1400);
     tester.view.devicePixelRatio = 1;

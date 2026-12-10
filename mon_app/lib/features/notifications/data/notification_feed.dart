@@ -80,9 +80,14 @@ final notificationsProvider = FutureProvider<List<AppNotification>>((
       );
   // L'API filtre deja ; une copie hors ligne peut contenir des expirees.
   final now = DateTime.now();
+  final ids = <String>{};
   return response.items
       .map(notificationFromJson)
       .where((notification) => notification.isVisible(now: now, since: since))
+      // Une notification n'apparait qu'une fois (meme `id`).
+      .where(
+        (notification) => notification.id.isEmpty || ids.add(notification.id),
+      )
       .toList()
     ..sort((a, b) {
       final x = a.sentAt, y = b.sentAt;

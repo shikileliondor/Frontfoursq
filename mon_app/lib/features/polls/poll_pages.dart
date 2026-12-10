@@ -9,6 +9,7 @@ import '../../app/routes.dart';
 import '../../core/formatting/formatters.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/json.dart';
+import '../../core/presentation/refreshable_scroll_view.dart';
 import '../../core/presentation/ui.dart';
 import '../home/data/home_repository.dart';
 import '../membership/presentation/membership_provider.dart';
@@ -93,48 +94,69 @@ class _PollsPageState extends ConsumerState<PollsPage> {
     final churchId = ref.watch(membershipProvider.select((profile) => profile.churchId));
     return Scaffold(
       bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 3),
-      body: Column(
-        children: [
-          const DetailTopBar(title: 'Sondages'),
-          SegmentedButton(
-            segments: const [
-              ButtonSegment(value: 'active', label: Text('En cours')),
-              ButtonSegment(value: 'closed', label: Text('Clôturés')),
-            ],
-            selected: {_state},
-            onSelectionChanged: (values) => setState(() => _state = values.single),
+      body: RefreshableScrollView(
+        // Changer d'onglet « En cours / Clôturés » remonte en haut de liste.
+        key: ValueKey((churchId, _state)),
+        onRefresh: () => ref.refresh(provider.future),
+        slivers: [
+          const SliverToBoxAdapter(child: DetailTopBar(title: 'Sondages')),
+          SliverToBoxAdapter(
+            child: Center(
+              child: SegmentedButton(
+                segments: const [
+                  ButtonSegment(value: 'active', label: Text('En cours')),
+                  ButtonSegment(value: 'closed', label: Text('Clôturés')),
+                ],
+                selected: {_state},
+                onSelectionChanged: (values) => setState(() => _state = values.single),
+              ),
+            ),
           ),
-          Expanded(
-            child: churchId == null
-                ? const EmptyState(icon: Icons.church_outlined, title: 'Choisissez une église dans votre profil')
-                : ref.watch(provider).when(
-                    loading: () => const LoadingState(),
-                    error: (error, _) => ErrorState(error: error, onRetry: () => ref.invalidate(provider)),
-                    data: (polls) => polls.isEmpty
-                        ? EmptyState(
-                            icon: Icons.poll_outlined,
-                            title: _state == 'active' ? 'Aucun sondage en cours' : 'Aucun sondage clôturé',
-                          )
-                        : ListView.separated(
-                            key: ValueKey((churchId, _state)),
-                            padding: const EdgeInsets.all(20),
-                            itemCount: polls.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              final poll = polls[index];
-                              final closesAt = poll.closesAt;
-                              return AppCard(
-                                child: ListTile(
-                                  title: Text(poll.title),
-                                  subtitle: closesAt == null ? null : Text('Clôture · ${_dateTime(closesAt)}'),
-                                  trailing: const Icon(Icons.chevron_right),
-                                  onTap: () => context.push(AppRoutes.poll(poll.id)),
-                                ),
-                              );
-                            },
+          if (churchId == null)
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyState(icon: Icons.church_outlined, title: 'Choisissez une église dans votre profil'),
+            )
+          else
+            ...ref.watch(provider).when(
+              loading: () => const [SliverFillRemaining(hasScrollBody: false, child: LoadingState())],
+              error: (error, _) => [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: ErrorState(error: error, onRetry: () => ref.invalidate(provider)),
+                ),
+              ],
+              data: (polls) => [
+                if (polls.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: EmptyState(
+                      icon: Icons.poll_outlined,
+                      title: _state == 'active' ? 'Aucun sondage en cours' : 'Aucun sondage clôturé',
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.all(20),
+                    sliver: SliverList.separated(
+                      itemCount: polls.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final poll = polls[index];
+                        final closesAt = poll.closesAt;
+                        return AppCard(
+                          child: ListTile(
+                            title: Text(poll.title),
+                            subtitle: closesAt == null ? null : Text('Clôture · ${_dateTime(closesAt)}'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => context.push(AppRoutes.poll(poll.id)),
                           ),
+                        );
+                      },
+                    ),
                   ),
-          ),
+              ],
+            ),
         ],
       ),
     );
@@ -151,15 +173,24 @@ class PollDetailPage extends ConsumerWidget {
     final churchId = ref.watch(membershipProvider.select((profile) => profile.churchId));
     return Scaffold(
       bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 3),
-      body: Column(
-        children: [
-          const DetailTopBar(title: 'Sondage'),
-          Expanded(
-            child: ref.watch(provider).when(
-              loading: () => const LoadingState(),
-              error: (error, _) => ErrorState(error: error, onRetry: () => ref.invalidate(provider)),
-              data: (poll) => _PollContent(key: ValueKey((id, churchId)), initial: poll),
-            ),
+      body: RefreshableScrollView(
+        onRefresh: () async {
+          final poll = await ref.refresh(provider.future);
+          if (context.mounted) ref.invalidate(pollResultsProvider(poll.id));
+        },
+        slivers: [
+          const SliverToBoxAdapter(child: DetailTopBar(title: 'Sondage')),
+          ...ref.watch(provider).when(
+            loading: () => const [SliverFillRemaining(hasScrollBody: false, child: LoadingState())],
+            error: (error, _) => [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorState(error: error, onRetry: () => ref.invalidate(provider)),
+              ),
+            ],
+            // `poll` dans la cle : une fiche rechargee repart d'un formulaire
+            // vierge, ses questions ont pu changer.
+            data: (poll) => [_PollContent(key: ValueKey((id, churchId, poll)), initial: poll)],
           ),
         ],
       ),
@@ -263,35 +294,38 @@ class _PollContentState extends ConsumerState<_PollContent> {
   Widget build(BuildContext context) {
     final poll = _poll;
     final closesAt = poll.closesAt;
-    return ListView(
+    // Une tranche de la page (CustomScrollView), pour le rechargement.
+    return SliverPadding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-      children: [
-        Text(poll.title, style: Theme.of(context).textTheme.headlineSmall),
-        if (poll.description case final description?) Text(description),
-        if (closesAt != null) Text('Clôture · ${_dateTime(closesAt)}'),
-        const SizedBox(height: 16),
-        if (_message case final message?) Text(message),
-        if (_mustReload || (_finished && _fresh == null && !_busy))
-          TextButton(
-            onPressed: _busy ? null : _reload,
-            child: Text(_busy ? 'Chargement…' : 'Recharger le sondage'),
-          )
-        else if (!_finished && poll.isOpen && poll.questions.isNotEmpty) ...[
-          for (final (index, question) in poll.questions.indexed) _question(index, question),
-          FilledButton(
-            onPressed: _busy ? null : _vote,
-            child: Text(_busy ? 'Envoi…' : 'Voter'),
-          ),
-        ] else if (!poll.isOpen && !_finished)
-          const Text('Ce sondage est clôturé.'),
-        if (poll.resultsAvailable)
-          _PollResultsView(poll: poll)
-        else if (!poll.isOpen)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
-            child: Text('Les résultats ne sont pas encore publiés.'),
-          ),
-      ],
+      sliver: SliverList.list(
+        children: [
+          Text(poll.title, style: Theme.of(context).textTheme.headlineSmall),
+          if (poll.description case final description?) Text(description),
+          if (closesAt != null) Text('Clôture · ${_dateTime(closesAt)}'),
+          const SizedBox(height: 16),
+          if (_message case final message?) Text(message),
+          if (_mustReload || (_finished && _fresh == null && !_busy))
+            TextButton(
+              onPressed: _busy ? null : _reload,
+              child: Text(_busy ? 'Chargement…' : 'Recharger le sondage'),
+            )
+          else if (!_finished && poll.isOpen && poll.questions.isNotEmpty) ...[
+            for (final (index, question) in poll.questions.indexed) _question(index, question),
+            FilledButton(
+              onPressed: _busy ? null : _vote,
+              child: Text(_busy ? 'Envoi…' : 'Voter'),
+            ),
+          ] else if (!poll.isOpen && !_finished)
+            const Text('Ce sondage est clôturé.'),
+          if (poll.resultsAvailable)
+            _PollResultsView(poll: poll)
+          else if (!poll.isOpen)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text('Les résultats ne sont pas encore publiés.'),
+            ),
+        ],
+      ),
     );
   }
 

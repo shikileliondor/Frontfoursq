@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:foursquare_civ/features/churches/data/church_repository.dart';
 import 'package:foursquare_civ/features/churches/domain/models/church.dart';
 import 'package:foursquare_civ/features/churches/presentation/pages/church_detail_page.dart';
+import 'package:foursquare_civ/features/churches/presentation/widgets/pastoral_team.dart';
 
 const _wave = 'https://pay.wave.com/m/M_ci_XF7Fts2YKKpD/c/ci/';
 
@@ -91,10 +92,7 @@ void main() {
 
       expect(find.byKey(const Key('church-donate')), findsOneWidget);
       expect(find.text('Faire un don'), findsOneWidget);
-      expect(
-        find.text('Équipe pastorale et responsable'),
-        findsOneWidget,
-      );
+      expect(find.text('Équipe pastorale et responsable'), findsOneWidget);
       expect(find.text('Pasteur Kouadio'), findsOneWidget);
       expect(find.text('Pasteur principal'), findsOneWidget);
     });
@@ -150,6 +148,45 @@ void main() {
       expect(find.byTooltip('Facebook'), findsOneWidget);
       expect(find.text(facebook), findsNothing);
       expect(find.text(tiktok), findsNothing);
+    });
+
+    testWidgets('shows the pastor with his photo and the assistant pastor', (
+      tester,
+    ) async {
+      final church = churchFromJson({
+        'id': 'c1',
+        'name': 'Église Foursquare Niangon Révélation',
+        'pastor_name': 'Prophète Kouame Dieudonné',
+        'pastor_photo': {
+          'url': 'https://api.example.test/storage/p.jpg',
+          'thumb_url': 'https://api.example.test/storage/p-thumb.jpg',
+        },
+        'assistant_pastor_name': 'Pasteur Yao',
+        'assistant_pastor_photo': null,
+      });
+      expect(church.pastorPhotoUrl, 'https://api.example.test/storage/p.jpg');
+      expect(
+        church.pastorPhotoThumbUrl,
+        'https://api.example.test/storage/p-thumb.jpg',
+      );
+      expect(church.assistantPastorPhotoUrl, isNull);
+
+      await _pump(tester, church);
+      await tester.scrollUntilVisible(find.text('Pasteur adjoint'), 200);
+
+      expect(find.text('Pasteur'), findsOneWidget);
+      expect(find.text('Prophète Kouame Dieudonné'), findsOneWidget);
+      expect(find.text('Pasteur Yao'), findsOneWidget);
+      expect(find.byType(PastorRow), findsNWidgets(2));
+    });
+
+    testWidgets('no assistant line when none is set', (tester) async {
+      await _pump(
+        tester,
+        churchFromJson({'id': 'c1', 'name': 'Église', 'pastor_name': 'P. K.'}),
+      );
+      expect(find.text('Pasteur adjoint'), findsNothing);
+      expect(find.byType(PastorRow), findsOneWidget);
     });
   });
 }

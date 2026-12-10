@@ -7,6 +7,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,9 +16,33 @@ import '../../../app/router.dart';
 import '../../../app/routes.dart';
 import '../../../core/network/api_config.dart';
 import '../../../firebase_options.dart';
+import '../../events/data/event_repository.dart';
+import '../../home/data/home_repository.dart';
+import '../../news/data/news_repository.dart';
+import '../../polls/polls.dart';
 import '../data/device_registration_api_client.dart';
 import '../data/firebase_push_messaging_client.dart';
+import '../data/notification_feed.dart';
 import 'notification_registration_service.dart';
+
+/// Page ouverte au toucher d'une notification : son contenu, sinon la
+/// cloche (type inconnu, `GENERAL`, identifiant absent). Un contenu retire
+/// entre-temps (404) affiche « Ce contenu n'est plus disponible. ».
+String notificationTapRoute(Map<String, dynamic> data) =>
+    routeForNotification(data) ?? AppRoutes.notifications;
+
+/// Ce qu'une notification rend perime : la cloche, l'accueil et la liste
+/// de son type. Le reste de l'app n'est pas recharge.
+List<ProviderOrFamily> providersToRefresh(Map<String, dynamic> data) => [
+  notificationsProvider,
+  homeProvider,
+  ...switch (data['type']?.toString().toLowerCase()) {
+    'news' => [newsListProvider, churchNewsProvider],
+    'event' => [eventsProvider, churchEventsProvider, annualCalendarProvider],
+    'poll' => [pollsProvider],
+    _ => const <ProviderOrFamily>[],
+  },
+];
 
 /// Page a ouvrir pour une notification (`data` FCM ou historique).
 /// `null` : rester sur l'accueil.
@@ -100,8 +126,14 @@ abstract final class PushNotifications {
         );
 
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-    FirebaseMessaging.onMessage.listen((m) => unawaited(_showForeground(m)));
-    FirebaseMessaging.onMessageOpenedApp.listen((m) => _onTap(m.data));
+    FirebaseMessaging.onMessage.listen((m) {
+      _refresh(m.data);
+      unawaited(_showForeground(m));
+    });
+    FirebaseMessaging.onMessageOpenedApp.listen((m) {
+      _refresh(m.data);
+      _onTap(m.data);
+    });
     final initial = await FirebaseMessaging.instance.getInitialMessage();
     if (initial != null) _onTap(initial.data);
   }
@@ -146,8 +178,17 @@ abstract final class PushNotifications {
       _pendingTap = data;
       return;
     }
-    final route = routeForNotification(data);
-    if (route != null) context.push(route);
+    context.push(notificationTapRoute(data));
+  }
+
+  /// Recharge ce que la notification concerne, si l'app est affichee.
+  static void _refresh(Map<String, dynamic> data) {
+    final context = rootNavigatorKey.currentContext;
+    if (context == null) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    for (final provider in providersToRefresh(data)) {
+      container.invalidate(provider);
+    }
   }
 
   static Map<String, dynamic> _decodePayload(String? payload) {
@@ -163,9 +204,16 @@ abstract final class PushNotifications {
 
   static Future<void> _showForeground(RemoteMessage message) async {
     final notification = message.notification;
-    if (notification == null) return;
+    // iOS affiche deja la banniere (options de premier plan ci-dessus).
+    if (notification == null || defaultTargetPlatform == TargetPlatform.iOS) {
+      return;
+    }
     await _local.show(
-      id: notification.hashCode,
+      // La meme notification recue deux fois remplace sa banniere.
+      id:
+          (message.data['notification_id'] ?? message.messageId ?? notification)
+              .hashCode &
+          0x7fffffff,
       title: notification.title,
       body: notification.body,
       notificationDetails: NotificationDetails(

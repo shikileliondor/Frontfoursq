@@ -4,7 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:foursquare_civ/core/network/api_client.dart';
 import 'package:foursquare_civ/features/notifications/application/notification_registration_service.dart';
 import 'package:foursquare_civ/features/notifications/application/push_notifications.dart';
+import 'package:foursquare_civ/features/events/data/event_repository.dart';
+import 'package:foursquare_civ/features/home/data/home_repository.dart';
+import 'package:foursquare_civ/features/news/data/news_repository.dart';
 import 'package:foursquare_civ/features/notifications/data/device_registration_api_client.dart';
+import 'package:foursquare_civ/features/notifications/data/notification_feed.dart';
+import 'package:foursquare_civ/features/polls/polls.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -44,6 +49,35 @@ void main() {
         '/polls/p1',
       );
       expect(routeForNotification({'type': 'poll'}), '/polls');
+    });
+
+    test('type inconnu ou identifiant absent : ouvre la cloche', () {
+      expect(notificationTapRoute({'type': 'GENERAL'}), '/notifications');
+      expect(notificationTapRoute({'type': 'NEWS'}), '/notifications');
+      expect(notificationTapRoute({'type': 'AUTRE'}), '/notifications');
+      expect(notificationTapRoute(const {}), '/notifications');
+      expect(
+        notificationTapRoute({
+          'notification_id': 'x',
+          'type': 'NEWS',
+          'news_id': 'n1',
+        }),
+        '/article/n1',
+      );
+    });
+
+    test("recharge la cloche, l'accueil et la liste du type", () {
+      expect(providersToRefresh({'type': 'POLL'}), [
+        notificationsProvider,
+        homeProvider,
+        pollsProvider,
+      ]);
+      expect(providersToRefresh({'type': 'GENERAL'}), [
+        notificationsProvider,
+        homeProvider,
+      ]);
+      expect(providersToRefresh({'type': 'NEWS'}), contains(newsListProvider));
+      expect(providersToRefresh({'type': 'EVENT'}), contains(eventsProvider));
     });
   });
 

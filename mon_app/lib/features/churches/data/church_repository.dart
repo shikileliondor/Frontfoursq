@@ -71,6 +71,13 @@ Church churchFromJson(Map<String, dynamic> json) {
     quartier: readString(json, ['quartier']),
     address: readString(json, ['address']),
     pastorName: readString(json, ['pastor_name']),
+    pastorPhotoUrl: readMediaUrl(json, ['pastor_photo']),
+    pastorPhotoThumbUrl: readMediaThumbUrl(json, ['pastor_photo']),
+    assistantPastorName: readString(json, ['assistant_pastor_name']),
+    assistantPastorPhotoUrl: readMediaUrl(json, ['assistant_pastor_photo']),
+    assistantPastorPhotoThumbUrl: readMediaThumbUrl(json, [
+      'assistant_pastor_photo',
+    ]),
     phone: readString(json, ['secretariat_phone', 'phone']),
     whatsapp: readString(json, ['official_whatsapp']),
     email: readString(json, ['official_email']),
