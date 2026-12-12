@@ -68,21 +68,21 @@ flutter_launcher_icons:
   ios: true
   image_path: assets/icon/icon.png
   min_sdk_android: 21
-  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_background: "#FF0000"
   adaptive_icon_foreground: assets/icon/icon_foreground.png
   remove_alpha_ios: true
   web:
     generate: true
-    image_path: assets/images/LOGO DE.jpeg
+    image_path: assets/icon/icon.png
     background_color: "#FFFFFF"
     theme_color: "#102A63"
   windows:
     generate: true
-    image_path: assets/images/LOGO DE.jpeg
+    image_path: assets/icon/icon.png
     icon_size: 48
   macos:
     generate: true
-    image_path: assets/images/LOGO DE.jpeg
+    image_path: assets/icon/icon.png
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

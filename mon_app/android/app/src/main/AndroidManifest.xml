@@ -61,6 +61,12 @@
         <meta-data
             android:name="google_analytics_default_allow_ad_personalization_signals"
             android:value="false" />
+        <!-- Push recus app fermee : canal « Alertes » (importance haute, cree
+             par PushNotifications au demarrage), pas le canal « Divers » de
+             Firebase qui n'affiche pas de banniere. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="foursquare_ci_alerts" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

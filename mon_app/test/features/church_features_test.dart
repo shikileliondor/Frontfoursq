@@ -158,6 +158,18 @@ void main() {
     ]);
   });
 
+  test('a programme with one teaching per line is unchanged', () {
+    final course = Course.fromJson({
+      'id': 'course-uuid',
+      'programme': 'Introduction générale à la Bible\n\n'
+          "Survol de l'Ancien Testament\n",
+    });
+    expect(course.program, [
+      (null, 'Introduction générale à la Bible'),
+      (null, "Survol de l'Ancien Testament"),
+    ]);
+  });
+
   for (final route in ['/polls', '/polls/poll-uuid', '/courses', '/courses/course-uuid']) {
     testWidgets('$route keeps the tab bar on « Mon église »', (tester) async {
       final api = _api((request) => switch (request.url.path) {

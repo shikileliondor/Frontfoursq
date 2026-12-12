@@ -327,9 +327,9 @@ class _Header extends ConsumerWidget {
       child: Row(
         children: [
           Container(
-            width: 50,
+            width: 76,
             height: 50,
-            padding: const EdgeInsets.all(7),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(16),

@@ -52,8 +52,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             Image.asset(
                               AppAssets.logo,
                               key: const Key('onboarding-logo'),
-                              width: 112,
-                              height: 112,
+                              width: 220,
+                              height: 114,
                             ),
                             const SizedBox(height: 28),
                             // Nom de l'app de l'edition : REVAPP, Foursquare CI…
