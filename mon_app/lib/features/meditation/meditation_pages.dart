@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/app_shell.dart';
 import '../../app/routes.dart';
@@ -17,6 +16,7 @@ import '../../core/presentation/ui.dart';
 import '../daily_verse/verse_widgets.dart';
 import '../devotional_library/devotional_favorites.dart';
 import 'meditation.dart';
+import '../../core/constants/app_icons.dart';
 
 /// Carte « Méditation du jour » de l'accueil.
 class MeditationCard extends StatelessWidget {
@@ -44,7 +44,7 @@ class MeditationCard extends StatelessWidget {
               children: [
                 const Pill(
                   label: 'Méditation du jour',
-                  icon: LucideIcons.sunrise,
+                  icon: AppIcons.meditation,
                   color: AppColors.goldDark,
                   background: AppColors.goldSoft,
                 ),
@@ -208,8 +208,8 @@ class _MeditationsPageState extends ConsumerState<MeditationsPage> {
                             .toggle(meditationFavoriteKey(m.id)),
                         icon: Icon(
                           favorites.contains(meditationFavoriteKey(m.id))
-                              ? LucideIcons.heart
-                              : LucideIcons.heartPlus,
+                              ? AppIcons.favoriteOn
+                              : AppIcons.favorite,
                           color: favorites.contains(meditationFavoriteKey(m.id))
                               ? AppColors.red
                               : AppColors.muted,
@@ -271,7 +271,7 @@ class MeditationDetailPage extends ConsumerWidget {
             Expanded(
               child: error is ApiException && error.statusCode == 404
                   ? const EmptyState(
-                      icon: LucideIcons.searchX,
+                      icon: AppIcons.searchEmpty,
                       title: 'Méditation introuvable',
                     )
                   : ErrorState(
@@ -319,7 +319,7 @@ class MeditationDetailPage extends ConsumerWidget {
                             .read(devotionalFavoritesProvider.notifier)
                             .toggle(favoriteKey),
                         icon: Icon(
-                          LucideIcons.heart,
+                          AppIcons.favorite,
                           size: 18,
                           color: favorites.contains(favoriteKey)
                               ? AppColors.red
@@ -333,7 +333,7 @@ class MeditationDetailPage extends ConsumerWidget {
                       ),
                       TextButton.icon(
                         onPressed: () => shareText(m.shareText),
-                        icon: const Icon(LucideIcons.share2, size: 18),
+                        icon: const Icon(AppIcons.share, size: 18),
                         label: const Text('Partager'),
                       ),
                       TextButton(

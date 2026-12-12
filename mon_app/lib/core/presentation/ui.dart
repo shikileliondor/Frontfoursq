@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
@@ -207,7 +206,7 @@ class SoftIcon extends StatelessWidget {
 
   /// Logo de marque (WhatsApp, Facebook…) au lieu d'une icone Lucide.
   const SoftIcon.brand(
-    FaIconData this.brand, {
+    IconData this.brand, {
     this.color = AppColors.red,
     this.background = AppColors.redSoft,
     this.size = 44,
@@ -215,7 +214,7 @@ class SoftIcon extends StatelessWidget {
   }) : icon = null;
 
   final IconData? icon;
-  final FaIconData? brand;
+  final IconData? brand;
   final Color color;
   final Color background;
   final double size;
@@ -228,7 +227,7 @@ class SoftIcon extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(color: background, shape: BoxShape.circle),
       child: brand != null
-          ? Center(child: FaIcon(brand, color: color, size: glyphSize))
+          ? Center(child: Icon(brand, color: color, size: glyphSize))
           : Icon(icon, color: color, size: glyphSize),
     );
   }

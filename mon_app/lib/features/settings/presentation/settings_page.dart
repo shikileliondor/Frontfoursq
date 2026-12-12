@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../app/app_shell.dart';
@@ -135,7 +134,7 @@ class _PreferencesCard extends ConsumerWidget {
           const _NotificationsTile(),
           if (donationUrl != null)
             _SettingsTile(
-              icon: LucideIcons.handHeart,
+              icon: AppIcons.donate,
               color: AppColors.goldDark,
               title: 'Faire un don',
               subtitle: "Soutenir l'œuvre",
@@ -194,7 +193,7 @@ class _NotificationsTileState extends ConsumerState<_NotificationsTile> {
     );
     return MergeSemantics(
       child: _SettingsTile(
-        icon: enabled ? LucideIcons.bellRing : LucideIcons.bellOff,
+        icon: enabled ? AppIcons.bellOn : AppIcons.bellOff,
         color: enabled ? AppColors.red : AppColors.navy,
         title: 'Notifications',
         subtitle: hasChurch
@@ -214,10 +213,10 @@ class _PrivacyCard extends StatelessWidget {
   const _PrivacyCard();
 
   static IconData _icon(LegalPage page) => switch (page) {
-    LegalPage.privacy => LucideIcons.shieldCheck,
-    LegalPage.cookies => LucideIcons.cookie,
-    LegalPage.legal => LucideIcons.landmark,
-    LegalPage.terms => LucideIcons.fileText,
+    LegalPage.privacy => AppIcons.privacy,
+    LegalPage.cookies => AppIcons.cookie,
+    LegalPage.legal => AppIcons.legal,
+    LegalPage.terms => AppIcons.document,
   };
 
   @override
@@ -226,7 +225,7 @@ class _PrivacyCard extends StatelessWidget {
       child: Column(
         children: withDividers([
           _SettingsTile(
-            icon: LucideIcons.userRoundCog,
+            icon: AppIcons.account,
             color: AppColors.blue,
             title: 'Exercer mes droits',
             subtitle: 'Accès, correction, suppression…',

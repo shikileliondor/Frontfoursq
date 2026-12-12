@@ -8,6 +8,7 @@ import '../../../../core/presentation/ui.dart';
 import '../../../membership/presentation/membership_provider.dart';
 import '../../data/event_repository.dart';
 import '../../domain/models/event.dart';
+import '../../../../core/constants/app_icons.dart';
 
 class AnnualCalendarPage extends ConsumerStatefulWidget {
   const AnnualCalendarPage({super.key});
@@ -33,20 +34,20 @@ class _AnnualCalendarPageState extends ConsumerState<AnnualCalendarPage> {
               IconButton(
                 tooltip: 'Année précédente',
                 onPressed: _year > 1 ? () => setState(() => _year--) : null,
-                icon: const Icon(Icons.chevron_left),
+                icon: const Icon(AppIcons.chevronLeft),
               ),
               Text('$_year', style: Theme.of(context).textTheme.titleLarge),
               IconButton(
                 tooltip: 'Année suivante',
                 onPressed: _year < 9999 ? () => setState(() => _year++) : null,
-                icon: const Icon(Icons.chevron_right),
+                icon: const Icon(AppIcons.chevronRight),
               ),
             ],
           ),
           Expanded(
             child: churchId == null
                 ? const EmptyState(
-                    icon: Icons.church_outlined,
+                    icon: AppIcons.church,
                     title: 'Choisissez une église dans votre profil',
                   )
                 : ref.watch(provider).when(
@@ -57,7 +58,7 @@ class _AnnualCalendarPageState extends ConsumerState<AnnualCalendarPage> {
                     ),
                     data: (events) => events.isEmpty
                         ? const EmptyState(
-                            icon: Icons.event_outlined,
+                            icon: AppIcons.events,
                             title: 'Aucun événement cette année',
                           )
                         : _calendar(events),
@@ -95,7 +96,7 @@ class _AnnualCalendarPageState extends ConsumerState<AnnualCalendarPage> {
                     leading: DateBadge(event.startAt),
                     title: Text(event.title),
                     subtitle: Text(event.when),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const Icon(AppIcons.chevronRight),
                     onTap: () => context.push(AppRoutes.event(event.id), extra: event),
                   ),
               ]),

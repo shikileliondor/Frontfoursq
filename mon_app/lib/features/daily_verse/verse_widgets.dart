@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/app_shell.dart';
 import '../../app/routes.dart';
@@ -16,6 +14,7 @@ import '../../core/presentation/social_icons.dart';
 import '../../core/presentation/ui.dart';
 import '../devotional_library/devotional_favorites.dart';
 import 'daily_verse.dart';
+import '../../core/constants/app_icons.dart';
 
 /// Carte « Verset du jour » de l'accueil.
 class DailyVerseCard extends StatelessWidget {
@@ -43,7 +42,7 @@ class DailyVerseCard extends StatelessWidget {
           children: [
             const Row(
               children: [
-                Icon(LucideIcons.bookOpen, color: Colors.white70, size: 18),
+                Icon(AppIcons.bible, color: Colors.white70, size: 18),
                 SizedBox(width: 8),
                 Text(
                   'Verset du jour',
@@ -115,13 +114,13 @@ class VerseShareButtons extends StatelessWidget {
         IconButton(
           tooltip: 'Partager sur WhatsApp',
           color: color,
-          icon: FaIcon(SocialNetwork.whatsapp.icon),
+          icon: Icon(SocialNetwork.whatsapp.icon),
           onPressed: () => shareOnWhatsApp(verse.shareText),
         ),
         IconButton(
           tooltip: 'Partager le verset',
           color: color,
-          icon: const Icon(LucideIcons.share2),
+          icon: const Icon(AppIcons.share),
           onPressed: () => shareText(verse.shareText),
         ),
       ],
@@ -226,8 +225,8 @@ class _VersesPageState extends ConsumerState<VersesPage> {
                             .toggle(verseFavoriteKey(verse.id)),
                         icon: Icon(
                           favorites.contains(verseFavoriteKey(verse.id))
-                              ? LucideIcons.heart
-                              : LucideIcons.heartPlus,
+                              ? AppIcons.favoriteOn
+                              : AppIcons.favorite,
                           color: favorites.contains(verseFavoriteKey(verse.id))
                               ? AppColors.red
                               : AppColors.muted,
@@ -273,12 +272,12 @@ class DevotionalLibraryControls extends StatelessWidget {
             segments: const [
               ButtonSegment(
                 value: 0,
-                icon: Icon(LucideIcons.bookOpen),
+                icon: Icon(AppIcons.bible),
                 label: Text('Versets'),
               ),
               ButtonSegment(
                 value: 1,
-                icon: Icon(LucideIcons.sunrise),
+                icon: Icon(AppIcons.meditation),
                 label: Text('Méditations'),
               ),
             ],
@@ -297,14 +296,14 @@ class DevotionalLibraryControls extends StatelessWidget {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: searchHint,
-              prefixIcon: const Icon(LucideIcons.search),
+              prefixIcon: const Icon(AppIcons.search),
               suffixIcon: IconButton(
                 tooltip: favoritesOnly
                     ? 'Afficher tous les contenus'
                     : 'Afficher les favoris',
                 onPressed: () => onFavoritesChanged(!favoritesOnly),
                 icon: Icon(
-                  LucideIcons.heart,
+                  AppIcons.favorite,
                   color: favoritesOnly ? AppColors.red : AppColors.muted,
                 ),
               ),
@@ -343,7 +342,7 @@ List<Widget> pagedSlivers<T>({
         ? [
             SliverFillRemaining(
               hasScrollBody: false,
-              child: EmptyState(icon: LucideIcons.inbox, title: emptyMessage),
+              child: EmptyState(icon: AppIcons.empty, title: emptyMessage),
             ),
           ]
         : [

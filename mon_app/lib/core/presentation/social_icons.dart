@@ -1,24 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../constants/app_icons.dart';
 
 /// Reseaux sociaux et messageries : logo officiel et couleur de marque.
 ///
 /// Le nom de chaque valeur reprend la cle de l'API (`facebook_url`,
 /// `social.tiktok`…), ce qui permet `SocialNetwork.values.asNameMap()[cle]`.
 enum SocialNetwork {
-  whatsapp('WhatsApp', FontAwesomeIcons.whatsapp, Color(0xFF25D366)),
-  facebook('Facebook', FontAwesomeIcons.facebookF, Color(0xFF1877F2)),
-  instagram('Instagram', FontAwesomeIcons.instagram, Color(0xFFE1306C)),
-  tiktok('TikTok', FontAwesomeIcons.tiktok, Color(0xFF111111)),
-  youtube('YouTube', FontAwesomeIcons.youtube, Color(0xFFFF0000)),
-  website('Site web', FontAwesomeIcons.globe, AppColors.navy);
+  whatsapp('WhatsApp', AppIcons.whatsapp, Color(0xFF25D366)),
+  facebook('Facebook', AppIcons.facebook, Color(0xFF1877F2)),
+  instagram('Instagram', AppIcons.instagram, Color(0xFFE1306C)),
+  tiktok('TikTok', AppIcons.tiktok, Color(0xFF111111)),
+  youtube('YouTube', AppIcons.youtube, Color(0xFFFF0000)),
+  website('Site web', AppIcons.website, AppColors.navy);
 
   const SocialNetwork(this.label, this.icon, this.color);
 
   final String label;
-  final FaIconData icon;
+  final IconData icon;
   final Color color;
 
   /// Degrade officiel d'Instagram ; couleur unie pour les autres.
@@ -75,7 +75,7 @@ class SocialIconButton extends StatelessWidget {
               onTap: onTap,
               customBorder: const CircleBorder(),
               child: Center(
-                child: FaIcon(
+                child: Icon(
                   network.icon,
                   color: Colors.white,
                   size: size * 0.46,

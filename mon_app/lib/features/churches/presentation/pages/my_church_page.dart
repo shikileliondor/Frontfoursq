@@ -100,14 +100,14 @@ class _LocalChurchContent extends ConsumerWidget {
               children: withDividers([
                 if (church.showPolls)
                   ListTile(
-                    leading: const Icon(Icons.poll_outlined),
+                    leading: const Icon(AppIcons.polls),
                     title: const Text('Sondages'),
                     trailing: const Icon(AppIcons.chevronRight),
                     onTap: () => context.push(AppRoutes.polls),
                   ),
                 if (church.showCourses)
                   ListTile(
-                    leading: const Icon(Icons.menu_book_outlined),
+                    leading: const Icon(AppIcons.courses),
                     title: const Text('Formation biblique'),
                     trailing: const Icon(AppIcons.chevronRight),
                     onTap: () => context.push(AppRoutes.courses),

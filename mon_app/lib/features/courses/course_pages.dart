@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/app_shell.dart';
 import '../../app/routes.dart';
@@ -175,7 +174,7 @@ class _CoursesPageState extends ConsumerState<CoursesPage> {
           if (churchId == null)
             const SliverFillRemaining(
               hasScrollBody: false,
-              child: EmptyState(icon: Icons.church_outlined, title: 'Choisissez une église dans votre profil'),
+              child: EmptyState(icon: AppIcons.church, title: 'Choisissez une église dans votre profil'),
             )
           else
             ...ref.watch(_catalogProvider).when(
@@ -197,7 +196,7 @@ class _CoursesPageState extends ConsumerState<CoursesPage> {
     if (courses.isEmpty) {
       return const SliverFillRemaining(
         hasScrollBody: false,
-        child: EmptyState(icon: Icons.menu_book_outlined, title: 'Aucune formation disponible'),
+        child: EmptyState(icon: AppIcons.courses, title: 'Aucune formation disponible'),
       );
     }
     // Puces construites a partir des categories presentes.
@@ -259,7 +258,7 @@ class _CourseCard extends StatelessWidget {
           if (course.coverUrl != null)
             AspectRatio(aspectRatio: 16 / 9, child: CoverImage(url: course.coverUrl)),
           ListTile(
-            leading: course.coverUrl == null ? const Icon(Icons.menu_book_outlined) : null,
+            leading: course.coverUrl == null ? const Icon(AppIcons.courses) : null,
             title: Text(course.title),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,7 +269,7 @@ class _CourseCard extends StatelessWidget {
                 if (details.isNotEmpty) Text(details),
               ],
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(AppIcons.chevronRight),
           ),
         ],
       ),
@@ -322,7 +321,7 @@ class _CourseDetail extends StatelessWidget {
       if (course.trainer case final trainer?)
         InfoRow(icon: AppIcons.person, label: 'Formateur', value: trainer),
       if (course.level case final level?)
-        InfoRow(icon: LucideIcons.graduationCap, label: 'Niveau', value: level),
+        InfoRow(icon: AppIcons.courses, label: 'Niveau', value: level),
       if (course.duration case final duration?)
         InfoRow(icon: AppIcons.clock, label: 'Durée', value: duration),
     ];
@@ -376,12 +375,12 @@ class _CourseDetail extends StatelessWidget {
                 if (course.documents.isEmpty) const ListTile(title: Text('Aucun support publié')),
                 for (final document in course.documents)
                   ListTile(
-                    leading: const Icon(Icons.picture_as_pdf_outlined),
+                    leading: const Icon(AppIcons.pdf),
                     title: Text(document.title),
                     subtitle: document.fileSize == null
                         ? null
                         : Text('PDF · ${formatFileSize(document.fileSize!)}'),
-                    trailing: const Icon(Icons.open_in_new),
+                    trailing: const Icon(AppIcons.link),
                     onTap: () => openExternal(context, () => ExternalActions.web(document.url)),
                   ),
               ],
@@ -398,7 +397,7 @@ class _CourseDetail extends StatelessWidget {
                     leading: DateBadge(event.startAt, size: 44),
                     title: Text(event.title),
                     subtitle: event.startAt == null ? null : Text(event.when),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const Icon(AppIcons.chevronRight),
                     onTap: () => context.push(AppRoutes.event(event.id)),
                   ),
               ]),

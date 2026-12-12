@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -10,6 +9,7 @@ import '../../../core/presentation/refreshable_scroll_view.dart';
 import '../../../core/presentation/skeleton.dart';
 import '../../../core/presentation/ui.dart';
 import '../data/notification_feed.dart';
+import '../../../core/constants/app_icons.dart';
 
 class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
@@ -70,7 +70,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: EmptyState(
-                      icon: Icons.notifications_none_rounded,
+                      icon: AppIcons.bell,
                       title: 'Aucune notification',
                       message: 'Les annonces de votre Église apparaîtront ici.',
                     ),
@@ -115,21 +115,21 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color, background) = switch (notification.type) {
-      'DAILY_VERSE' => (LucideIcons.bookOpen, AppColors.red, AppColors.redSoft),
+      'DAILY_VERSE' => (AppIcons.bible, AppColors.red, AppColors.redSoft),
       'DAILY_MEDITATION' => (
-        LucideIcons.sunrise,
+        AppIcons.meditation,
         AppColors.goldDark,
         AppColors.goldSoft,
       ),
-      'NEWS' => (Icons.article_rounded, AppColors.blue, AppColors.blueSoft),
-      'EVENT' => (Icons.event_rounded, AppColors.purple, AppColors.purpleSoft),
-      'POLL' => (Icons.poll_outlined, AppColors.green, AppColors.greenSoft),
+      'NEWS' => (AppIcons.news, AppColors.blue, AppColors.blueSoft),
+      'EVENT' => (AppIcons.events, AppColors.purple, AppColors.purpleSoft),
+      'POLL' => (AppIcons.polls, AppColors.green, AppColors.greenSoft),
       'ALERT' => (
-        Icons.priority_high_rounded,
+        AppIcons.alert,
         AppColors.red,
         AppColors.redSoft,
       ),
-      _ => (Icons.campaign_rounded, AppColors.goldDark, AppColors.goldSoft),
+      _ => (AppIcons.announcement, AppColors.goldDark, AppColors.goldSoft),
     };
     final target = notification.type == 'DAILY_VERSE'
         ? AppRoutes.verses
@@ -213,7 +213,7 @@ class _NotificationTile extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.only(left: 4, top: 10),
                 child: Icon(
-                  Icons.chevron_right_rounded,
+                  AppIcons.chevronRight,
                   color: AppColors.subtle,
                 ),
               ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_config.dart';
 import '../../../core/presentation/external_actions.dart';
+import '../../../core/constants/app_icons.dart';
 
 /// Ouvre une page juridique publiee par le serveur, hors de l'app.
 Future<void> openLegalPage(BuildContext context, LegalPage page) =>
@@ -16,7 +17,7 @@ class PrivacyPolicyLink extends StatelessWidget {
     alignment: Alignment.centerLeft,
     child: TextButton.icon(
       onPressed: () => openLegalPage(context, LegalPage.privacy),
-      icon: const Icon(Icons.open_in_new, size: 16),
+      icon: const Icon(AppIcons.link, size: 16),
       label: const Text('Lire la Politique de confidentialité'),
       style: TextButton.styleFrom(
         padding: EdgeInsets.zero,

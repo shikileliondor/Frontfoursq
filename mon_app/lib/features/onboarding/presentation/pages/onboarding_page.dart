@@ -55,20 +55,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                               width: 220,
                               height: 114,
                             ),
+                            // Le logo porte deja le nom de l'app.
                             const SizedBox(height: 28),
-                            // Nom de l'app de l'edition : REVAPP, Foursquare CI…
-                            const Text(
-                              AppEdition.name,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 36,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.8,
-                                height: 1.1,
-                                color: AppColors.ink,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
                             const Text(
                               'Bienvenue chez ${AppEdition.fullName}',
                               textAlign: TextAlign.center,

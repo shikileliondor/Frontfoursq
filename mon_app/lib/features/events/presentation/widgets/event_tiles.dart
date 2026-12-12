@@ -5,6 +5,7 @@ import '../../../../core/formatting/formatters.dart';
 import '../../../../core/presentation/cover_image.dart';
 import '../../../../core/presentation/ui.dart';
 import '../../domain/models/event.dart';
+import '../../../../core/constants/app_icons.dart';
 
 class TimingPill extends StatelessWidget {
   const TimingPill(this.timing, {super.key});
@@ -16,7 +17,7 @@ class TimingPill extends StatelessWidget {
     return switch (timing) {
       EventTiming.ongoing => const Pill(
         label: 'En cours',
-        icon: Icons.circle,
+        icon: AppIcons.dot,
         color: AppColors.green,
         background: AppColors.greenSoft,
       ),
@@ -49,7 +50,7 @@ class EventCard extends StatelessWidget {
               aspectRatio: 16 / 9,
               child: CoverImage(
                 url: event.coverUrl,
-                placeholderIcon: Icons.event_outlined,
+                placeholderIcon: AppIcons.events,
               ),
             ),
           Padding(
@@ -84,10 +85,10 @@ class EventCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      IconLine(Icons.schedule_rounded, event.when),
+                      IconLine(AppIcons.clock, event.when),
                       if (place != null) ...[
                         const SizedBox(height: 4),
-                        IconLine(Icons.place_outlined, place),
+                        IconLine(AppIcons.location, place),
                       ],
                     ],
                   ),
@@ -126,7 +127,7 @@ class EventRow extends StatelessWidget {
                 height: 58,
                 child: CoverImage(
                   url: event.coverUrl,
-                  placeholderIcon: Icons.event_outlined,
+                  placeholderIcon: AppIcons.events,
                 ),
               ),
             ),
@@ -161,7 +162,7 @@ class EventRow extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.subtle),
+            const Icon(AppIcons.chevronRight, color: AppColors.subtle),
           ],
         ),
       ),

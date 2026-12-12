@@ -14,6 +14,7 @@ import '../../core/presentation/ui.dart';
 import '../home/data/home_repository.dart';
 import '../membership/presentation/membership_provider.dart';
 import 'polls.dart';
+import '../../core/constants/app_icons.dart';
 
 class HomePollCard extends StatefulWidget {
   const HomePollCard({required this.poll, super.key});
@@ -68,10 +69,10 @@ class _HomePollCardState extends State<HomePollCard> with WidgetsBindingObserver
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: AppCard(
             child: ListTile(
-              leading: const Icon(Icons.poll_outlined),
+              leading: const Icon(AppIcons.polls),
               title: Text(widget.poll.title),
               subtitle: const Text('Sondage en cours'),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(AppIcons.chevronRight),
               onTap: () => context.push(AppRoutes.poll(widget.poll.id)),
             ),
           ),
@@ -115,7 +116,7 @@ class _PollsPageState extends ConsumerState<PollsPage> {
           if (churchId == null)
             const SliverFillRemaining(
               hasScrollBody: false,
-              child: EmptyState(icon: Icons.church_outlined, title: 'Choisissez une église dans votre profil'),
+              child: EmptyState(icon: AppIcons.church, title: 'Choisissez une église dans votre profil'),
             )
           else
             ...ref.watch(provider).when(
@@ -131,7 +132,7 @@ class _PollsPageState extends ConsumerState<PollsPage> {
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: EmptyState(
-                      icon: Icons.poll_outlined,
+                      icon: AppIcons.polls,
                       title: _state == 'active' ? 'Aucun sondage en cours' : 'Aucun sondage clôturé',
                     ),
                   )
@@ -148,7 +149,7 @@ class _PollsPageState extends ConsumerState<PollsPage> {
                           child: ListTile(
                             title: Text(poll.title),
                             subtitle: closesAt == null ? null : Text('Clôture · ${_dateTime(closesAt)}'),
-                            trailing: const Icon(Icons.chevron_right),
+                            trailing: const Icon(AppIcons.chevronRight),
                             onTap: () => context.push(AppRoutes.poll(poll.id)),
                           ),
                         );

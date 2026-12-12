@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../app/routes.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -91,7 +90,7 @@ class ChurchDetailPage extends ConsumerWidget {
       if (donationUrl != null)
         QuickAction(
           key: const Key('church-donate'),
-          icon: LucideIcons.handHeart,
+          icon: AppIcons.donate,
           label: 'Faire un don',
           color: AppColors.goldDark,
           // Toujours hors de l'app : Wave ou le navigateur.

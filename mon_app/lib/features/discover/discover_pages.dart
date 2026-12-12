@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/routes.dart';
 import '../../app/theme/app_colors.dart';
@@ -16,15 +15,16 @@ import '../../core/presentation/social_icons.dart';
 import '../../core/presentation/ui.dart';
 import '../home/data/home_repository.dart';
 import 'discover.dart';
+import '../../core/constants/app_icons.dart';
 
 IconData discoverIcon(String key) => switch (key) {
-  'history' => LucideIcons.history,
-  'vision-missions' => LucideIcons.target,
-  'doctrine' => LucideIcons.bookOpen,
-  'national-office' => LucideIcons.users,
-  'organization' => LucideIcons.network,
-  'districts-churches' => LucideIcons.mapPin,
-  _ => LucideIcons.compass,
+  'history' => AppIcons.history,
+  'vision-missions' => AppIcons.target,
+  'doctrine' => AppIcons.bible,
+  'national-office' => AppIcons.users,
+  'organization' => AppIcons.organization,
+  'districts-churches' => AppIcons.location,
+  _ => AppIcons.discover,
 };
 
 /// Entree « Découvrir Foursquare » de l'accueil.
@@ -39,7 +39,7 @@ class DiscoverTile extends StatelessWidget {
       child: const Row(
         children: [
           SoftIcon(
-            LucideIcons.compass,
+            AppIcons.discover,
             color: AppColors.blue,
             background: AppColors.blueSoft,
           ),
@@ -60,7 +60,7 @@ class DiscoverTile extends StatelessWidget {
               ],
             ),
           ),
-          Icon(LucideIcons.chevronRight, color: AppColors.subtle),
+          Icon(AppIcons.chevronRight, color: AppColors.subtle),
         ],
       ),
     );
@@ -95,7 +95,7 @@ class DiscoverPage extends ConsumerWidget {
                   children: [
                     if (items.isEmpty)
                       const EmptyState(
-                        icon: LucideIcons.compass,
+                        icon: AppIcons.discover,
                         title: 'Aucune rubrique publiée pour le moment',
                       )
                     else
@@ -147,7 +147,7 @@ class DiscoverSectionPage extends ConsumerWidget {
                 error: (error, _) =>
                     error is ApiException && error.statusCode == 404
                     ? const EmptyState(
-                        icon: LucideIcons.searchX,
+                        icon: AppIcons.searchEmpty,
                         title: 'Rubrique introuvable',
                       )
                     : ErrorState(
@@ -200,7 +200,7 @@ class _SectionBody extends StatelessWidget {
         if (s.content != null) HtmlContent(s.content!),
         if (empty)
           const EmptyState(
-            icon: LucideIcons.fileText,
+            icon: AppIcons.document,
             title: 'Contenu bientôt disponible',
           ),
         if (s.leaders.isNotEmpty) ...[
@@ -217,7 +217,7 @@ class _SectionBody extends StatelessWidget {
           const SizedBox(height: 20),
           FilledButton.icon(
             onPressed: () => context.push(AppRoutes.directory),
-            icon: const Icon(LucideIcons.mapPin, size: 18),
+            icon: const Icon(AppIcons.location, size: 18),
             label: const Text("Voir l'annuaire"),
           ),
         ],
@@ -254,7 +254,7 @@ class LeaderRow extends StatelessWidget {
             foregroundImage: photo == null
                 ? null
                 : CachedNetworkImageProvider(photo),
-            child: const Icon(LucideIcons.user, color: AppColors.muted),
+            child: const Icon(AppIcons.person, color: AppColors.muted),
           ),
           const SizedBox(width: 14),
           Expanded(

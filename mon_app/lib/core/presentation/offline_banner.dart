@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../formatting/formatters.dart';
 import '../network/offline_status.dart';
+import '../constants/app_icons.dart';
 
 class OfflineBanner extends StatelessWidget {
   const OfflineBanner({required this.status, super.key});
@@ -27,7 +27,7 @@ class OfflineBanner extends StatelessWidget {
           child: Row(
             children: [
               const Icon(
-                LucideIcons.wifiOff,
+                AppIcons.offline,
                 size: 16,
                 color: AppColors.goldDark,
               ),

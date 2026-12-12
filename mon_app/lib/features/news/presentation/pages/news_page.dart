@@ -121,6 +121,13 @@ class _ScopeFilter extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
         children: [
+          // « Mon église » en premier, avant « Tous ».
+          _FilterChip(
+            label: Scope.church.label,
+            color: AppColors.scope(Scope.church),
+            selected: selected == Scope.church,
+            onTap: () => onChanged(Scope.church),
+          ),
           _FilterChip(
             label: 'Tous',
             color: AppColors.ink,
@@ -128,12 +135,13 @@ class _ScopeFilter extends StatelessWidget {
             onTap: () => onChanged(null),
           ),
           for (final scope in Scope.values)
-            _FilterChip(
-              label: scope.label,
-              color: AppColors.scope(scope),
-              selected: selected == scope,
-              onTap: () => onChanged(scope),
-            ),
+            if (scope != Scope.church)
+              _FilterChip(
+                label: scope.label,
+                color: AppColors.scope(scope),
+                selected: selected == scope,
+                onTap: () => onChanged(scope),
+              ),
         ],
       ),
     );

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../data/notification_feed.dart';
+import '../../../core/constants/app_icons.dart';
 
 /// Cloche en haut des pages, avec une pastille quand il y a du nouveau.
 class NotificationBell extends ConsumerWidget {
@@ -39,7 +40,7 @@ class NotificationBell extends ConsumerWidget {
             backgroundColor: AppColors.red,
             label: Text(unread > 9 ? '9+' : '$unread'),
             child: const Icon(
-              Icons.notifications_none_rounded,
+              AppIcons.bell,
               color: AppColors.ink,
             ),
           ),

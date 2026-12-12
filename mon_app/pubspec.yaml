@@ -43,12 +43,11 @@ dependencies:
   firebase_analytics: ^12.6.1
   flutter_local_notifications: ^22.3.1
   url_launcher: ^6.3.2
-  lucide_icons_flutter: ^4.0.3
   package_info_plus: ^10.2.2
   cached_network_image: ^4.0.7
   share_plus: ^13.3.1
   flutter_widget_from_html_core: ^0.17.4
-  font_awesome_flutter: ^11.0.0
+  phosphor_flutter: ^2.1.0
 
 dev_dependencies:
   flutter_test:

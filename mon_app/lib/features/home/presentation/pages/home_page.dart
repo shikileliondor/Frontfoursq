@@ -180,7 +180,7 @@ class _DailyInspirationCard extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  Icons.auto_awesome_rounded,
+                  AppIcons.sparkle,
                   color: AppColors.goldDark,
                   size: 19,
                 ),
@@ -195,7 +195,7 @@ class _DailyInspirationCard extends StatelessWidget {
           const Divider(height: 1),
           if (verse != null)
             _InspirationRow(
-              icon: Icons.menu_book_rounded,
+              icon: AppIcons.bible,
               iconColor: AppColors.red,
               iconBackground: AppColors.redSoft,
               eyebrow: 'Verset',
@@ -208,7 +208,7 @@ class _DailyInspirationCard extends StatelessWidget {
             const Divider(height: 1, indent: 58, endIndent: 14),
           if (meditation != null)
             _InspirationRow(
-              icon: Icons.wb_sunny_outlined,
+              icon: AppIcons.meditation,
               iconColor: AppColors.goldDark,
               iconBackground: AppColors.goldSoft,
               eyebrow: 'Méditation',
@@ -306,7 +306,7 @@ class _InspirationRow extends StatelessWidget {
                 fontWeight: FontWeight.w800,
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: iconColor, size: 18),
+            Icon(AppIcons.chevronRight, color: iconColor, size: 18),
           ],
         ),
       ),

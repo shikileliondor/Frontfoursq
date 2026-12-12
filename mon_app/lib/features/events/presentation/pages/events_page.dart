@@ -44,7 +44,7 @@ class _EventsPageState extends ConsumerState<EventsPage> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: OutlinedButton.icon(
                 onPressed: () => context.push(AppRoutes.annualCalendar),
-                icon: const Icon(Icons.calendar_month_outlined),
+                icon: const Icon(AppIcons.calendar),
                 label: const Text('Calendrier annuel'),
               ),
             ),
@@ -151,6 +151,13 @@ class _ScopeFilter extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
         children: [
+          // « Mon église » en premier, avant « Tous ».
+          _ScopeChip(
+            label: Scope.church.label,
+            color: AppColors.scope(Scope.church),
+            selected: selected == Scope.church,
+            onTap: () => onChanged(Scope.church),
+          ),
           _ScopeChip(
             label: 'Tous',
             color: AppColors.ink,
@@ -158,12 +165,13 @@ class _ScopeFilter extends StatelessWidget {
             onTap: () => onChanged(null),
           ),
           for (final scope in Scope.values)
-            _ScopeChip(
-              label: scope.label,
-              color: AppColors.scope(scope),
-              selected: selected == scope,
-              onTap: () => onChanged(scope),
-            ),
+            if (scope != Scope.church)
+              _ScopeChip(
+                label: scope.label,
+                color: AppColors.scope(scope),
+                selected: selected == scope,
+                onTap: () => onChanged(scope),
+              ),
         ],
       ),
     );

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../features/notifications/data/notification_feed.dart';
 import '../features/privacy/presentation/consent_sheets.dart';
 import 'routes.dart';
 import 'theme/app_colors.dart';
+import '../core/constants/app_icons.dart';
 
 /// Les quatre onglets. Chacun garde sa position quand on passe a un autre.
 class AppShell extends ConsumerStatefulWidget {
@@ -74,26 +74,30 @@ class _AppShellState extends ConsumerState<AppShell> {
                           leading: const Padding(
                             padding: EdgeInsets.only(bottom: 20),
                             child: Icon(
-                              LucideIcons.sparkles,
+                              AppIcons.sparkle,
                               color: AppColors.red,
                               size: 30,
                             ),
                           ),
                           destinations: const [
                             NavigationRailDestination(
-                              icon: Icon(LucideIcons.house),
+                              icon: Icon(AppIcons.home),
+                              selectedIcon: Icon(AppIcons.homeActive),
                               label: Text('Accueil'),
                             ),
                             NavigationRailDestination(
-                              icon: Icon(LucideIcons.newspaper),
+                              icon: Icon(AppIcons.news),
+                              selectedIcon: Icon(AppIcons.newsActive),
                               label: Text('Actualités'),
                             ),
                             NavigationRailDestination(
-                              icon: Icon(LucideIcons.calendarDays),
+                              icon: Icon(AppIcons.events),
+                              selectedIcon: Icon(AppIcons.eventsActive),
                               label: Text('Événements'),
                             ),
                             NavigationRailDestination(
-                              icon: Icon(LucideIcons.church),
+                              icon: Icon(AppIcons.church),
+                              selectedIcon: Icon(AppIcons.churchActive),
                               label: Text('Mon église'),
                             ),
                           ],
@@ -134,14 +138,12 @@ class AppBottomNavigationBar extends StatelessWidget {
       return;
     }
 
-    context.go(
-      switch (index) {
-        0 => AppRoutes.home,
-        1 => AppRoutes.news,
-        2 => AppRoutes.events,
-        _ => AppRoutes.churches,
-      },
-    );
+    context.go(switch (index) {
+      0 => AppRoutes.home,
+      1 => AppRoutes.news,
+      2 => AppRoutes.events,
+      _ => AppRoutes.churches,
+    });
   }
 
   @override
@@ -155,19 +157,23 @@ class AppBottomNavigationBar extends StatelessWidget {
         onDestinationSelected: (index) => _openDestination(context, index),
         destinations: const [
           NavigationDestination(
-            icon: Icon(LucideIcons.house),
+            icon: Icon(AppIcons.home),
+            selectedIcon: Icon(AppIcons.homeActive),
             label: 'Accueil',
           ),
           NavigationDestination(
-            icon: Icon(LucideIcons.newspaper),
+            icon: Icon(AppIcons.news),
+            selectedIcon: Icon(AppIcons.newsActive),
             label: 'Actualités',
           ),
           NavigationDestination(
-            icon: Icon(LucideIcons.calendarDays),
+            icon: Icon(AppIcons.events),
+            selectedIcon: Icon(AppIcons.eventsActive),
             label: 'Événements',
           ),
           NavigationDestination(
-            icon: Icon(LucideIcons.church),
+            icon: Icon(AppIcons.church),
+            selectedIcon: Icon(AppIcons.churchActive),
             label: 'Mon église',
           ),
         ],

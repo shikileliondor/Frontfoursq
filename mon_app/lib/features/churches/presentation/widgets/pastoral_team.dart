@@ -1,10 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/presentation/ui.dart';
 import '../../../discover/discover.dart';
+import '../../../../core/constants/app_icons.dart';
 
 /// Equipe pastorale : rangee de cartes a faire defiler, dans l'ordre recu.
 class PastoralTeam extends StatelessWidget {
@@ -225,7 +225,7 @@ class _Avatar extends StatelessWidget {
       radius: radius,
       backgroundColor: AppColors.surfaceMuted,
       foregroundImage: photo == null ? null : CachedNetworkImageProvider(photo),
-      child: Icon(LucideIcons.user, color: AppColors.muted, size: radius * 0.8),
+      child: Icon(AppIcons.person, color: AppColors.muted, size: radius * 0.8),
     );
   }
 }
